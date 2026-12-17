@@ -70,7 +70,7 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
-        SPARKLE_PUBLIC_KEY: ""
+        SPARKLE_PUBLIC_KEY: "kEd6ZGo5hBPwIeln3VvtCZDMEjkYlG/Kg1MeBMCdQAU="
   BSideWidget:
     type: app-extension
     platform: macOS
