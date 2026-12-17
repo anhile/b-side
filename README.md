@@ -40,6 +40,9 @@ with an Apple certificate yet, so macOS asks once:
 2. In System Settings → Privacy & Security, click **Open Anyway** next to
    B-Side.
 
+After that B-Side updates itself: at the second launch it asks whether to
+check for new versions, and installs one when you agree.
+
 Or build it yourself; macOS does not ask about an app built on your own
 Mac. You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
@@ -57,8 +60,8 @@ search and radio work without an account.
   them, and B-Side says when the music comes back.
 - **Privacy:** B-Side talks to Google with your own session, and to no one
   else unless you ask: LRCLIB for lyrics YouTube Music has no timing for,
-  and the vibe server if you turn it on. No analytics.
-  [PRIVACY.md](PRIVACY.md) has the details.
+  the vibe server if you turn it on, and GitHub for updates if you agree.
+  No analytics. [PRIVACY.md](PRIVACY.md) has the details.
 - **Vibes from words** are read by Apple's on-device model (macOS 26, Apple
   Intelligence on). A switch in Settings, off by default, sends the words to
   the [B-Side server](server/) instead: a larger model, 10 vibes a month.

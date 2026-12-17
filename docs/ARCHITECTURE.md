@@ -112,6 +112,11 @@ the file, and splitting the class would open its state to the views.
   [research/live-lyrics.md](research/live-lyrics.md).
 - [LoginItem.swift](../Sources/BSide/App/LoginItem.swift): Open at login
   through `SMAppService`.
+- [Updates.swift](../Sources/BSide/App/Updates.swift): new versions through
+  Sparkle, from the latest GitHub release's `appcast.xml`, which
+  `scripts/release.sh` writes and signs (see [RELEASING.md](RELEASING.md)).
+  Off in test runs; `-updateFeed <url>` reads another appcast once,
+  silently, and logs what it offers.
 
 ### Views and design
 

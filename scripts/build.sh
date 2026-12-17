@@ -10,9 +10,12 @@ fi
 
 xcodegen generate --quiet
 # Naming the destination avoids xcodebuild's "multiple matching destinations" warning.
+# The build number is the count of commits, as in a release, so Sparkle
+# does not offer the last release over a newer build of your own.
 xcodebuild -project BSide.xcodeproj -scheme BSide -configuration Release \
   -destination "platform=macOS,arch=$(uname -m)" \
-  -derivedDataPath build -quiet build
+  -derivedDataPath build -quiet \
+  CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)" build
 
 # The widget needs an entitlement to reach the app's message port, and
 # Xcode will not sign one in without a provisioning profile; so the widget

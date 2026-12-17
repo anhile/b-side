@@ -8,6 +8,7 @@ struct GeneralSettings: View {
             AccountSection()
             AppearanceSection()
             OpenAtLogin()
+            UpdatesSection()
             AboutSection()
         }
         .formStyle(.grouped)
@@ -58,7 +59,7 @@ struct AboutSection: View {
     }
 
     /// "Version 0.0.1 (1)": the version and the build.
-    private static var version: String {
+    static var version: String {
         let info = Bundle.main.infoDictionary ?? [:]
         let short = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"

@@ -140,6 +140,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(Self.item("Settings…", key: ",") { [weak player] in
             if let player { SettingsWindow.show(player: player) }
         })
+        menu.addItem(Self.item("Check for Updates…") { Updates.shared.check() })
         menu.addItem(.separator())
         menu.addItem(Self.item("Quit B-Side", key: "q") { NSApp.terminate(nil) })
     }

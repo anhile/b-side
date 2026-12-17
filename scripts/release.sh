@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds a release of B-Side: a universal app signed with Developer ID and the
-# hardened runtime, notarised by Apple and stapled, in a disk image.
+# hardened runtime, notarised by Apple and stapled, in a disk image; and the
+# appcast that tells B-Side's updater (Sparkle) about it, both signed with
+# the update key.
 #
 #   scripts/release.sh 1.0.0           the real thing, into dist/B-Side-1.0.0.dmg,
 #                                      and a copy as dist/B-Side.dmg for the
@@ -11,7 +13,9 @@
 # Needs once on this Mac (docs/RELEASING.md):
 #   - a "Developer ID Application" certificate in the keychain
 #   - notary credentials stored as the keychain profile "b-side-notary"
-# BSIDE_SIGN_IDENTITY and BSIDE_NOTARY_PROFILE name others.
+#   - the update key, made by Sparkle's generate_keys, in the keychain
+# BSIDE_SIGN_IDENTITY and BSIDE_NOTARY_PROFILE name others; BSIDE_UPDATE_KEY_FILE
+# names a file with the private update key instead of the keychain's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -48,6 +52,15 @@ else
   fi
 fi
 
+# The updater installs only what this key signed; without it a release
+# would reach no one who has B-Side already.
+KEY_ARGS=()
+[[ -n "${BSIDE_UPDATE_KEY_FILE:-}" ]] && KEY_ARGS=(--ed-key-file "$BSIDE_UPDATE_KEY_FILE")
+if ! grep -qE 'SPARKLE_PUBLIC_KEY: "?[A-Za-z0-9+/]{43}=' project.yml && [[ -z "${SPARKLE_PUBLIC_KEY:-}" ]]; then
+  echo "No public update key in project.yml (SPARKLE_PUBLIC_KEY). See docs/RELEASING.md." >&2
+  exit 1
+fi
+
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 DERIVED="build/release"
 APP="$DERIVED/Build/Products/Release/B-Side.app"
@@ -61,7 +74,9 @@ xcodebuild -project BSide.xcodeproj -scheme BSide -configuration Release \
   -destination "generic/platform=macOS" -derivedDataPath "$DERIVED" -quiet \
   ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+  ${SPARKLE_PUBLIC_KEY:+SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY"} \
   clean build
+SPARKLE_BIN="$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin"
 
 rm -rf "$DIST"
 mkdir -p "$STAGE"
@@ -74,12 +89,23 @@ echo "Signing as: $IDENTITY"
 sign() { # bundle, then codesign options
   local bundle=$1; shift
   if [[ "$IDENTITY" == "-" ]]; then
-    codesign --force --options runtime "$@" --sign - "$bundle"
+    # Without the hardened runtime: under it, library validation refuses
+    # Sparkle.framework, signed apart and with no team. Only the notary
+    # needs the runtime, and an ad hoc build never goes there.
+    codesign --force "$@" --sign - "$bundle"
   else
     codesign --force --options runtime --timestamp "$@" --sign "$IDENTITY" "$bundle"
   fi
 }
 sign "$STAGE/B-Side.app/Contents/PlugIns/BSideWidget.appex" --entitlements Support/BSideWidget.entitlements
+# Sparkle's helpers, as its documentation lists them for Developer ID: the
+# downloader keeps its entitlements; then the framework around them.
+SPARKLE="$STAGE/B-Side.app/Contents/Frameworks/Sparkle.framework/Versions/B"
+sign "$SPARKLE/XPCServices/Installer.xpc"
+sign "$SPARKLE/XPCServices/Downloader.xpc" --preserve-metadata=entitlements
+sign "$SPARKLE/Autoupdate"
+sign "$SPARKLE/Updater.app"
+sign "$STAGE/B-Side.app/Contents/Frameworks/Sparkle.framework"
 sign "$STAGE/B-Side.app"
 codesign --verify --deep --strict "$STAGE/B-Side.app"
 
@@ -113,5 +139,63 @@ fi
 # releases/latest/download/B-Side.dmg always gets the newest.
 cp "$DMG" "$DIST/B-Side.dmg"
 
-echo "Done: $DMG and $DIST/B-Side.dmg"
+# The appcast, also an asset of the release: the updater reads
+# releases/latest/download/appcast.xml. One item, this release; its notes
+# are docs/releases/<version>.md up to "## Install", which is for a first
+# download. The image's signature goes in the item, and the feed is signed
+# as a whole, so neither the image nor the notes can be swapped.
+echo "Writing the appcast"
+ENCLOSURE="$("$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} "$DMG")"
+NOTES="docs/releases/$VERSION.md"
+[[ -f "$NOTES" ]] || NOTES=/dev/null
+python3 - "$VERSION" "$BUILD_NUMBER" "$ENCLOSURE" "$NOTES" > "$DIST/appcast.xml" <<'PY'
+import email.utils, html, re, sys
+version, build, enclosure, notes_path = sys.argv[1:]
+
+def inline(text):
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    text = re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+    return re.sub(r"\[(.+?)\]\((https://[^)]+)\)", r'<a href="\2">\1</a>', text)
+
+# Paragraphs, "## " headings and "- " lists: all the release notes use.
+blocks, block = [], []
+for line in open(notes_path).read().split("\n## Install")[0].splitlines()[1:]:
+    if line.strip():
+        block.append(line)
+    elif block:
+        blocks.append(block); block = []
+if block: blocks.append(block)
+parts = []
+for block in blocks:
+    if block[0].startswith("## "):
+        parts.append("<h3>%s</h3>" % inline(block[0][3:]))
+    elif block[0].startswith("- "):
+        items = []
+        for l in block:
+            if l.startswith("- "): items.append(l[2:].strip())
+            else: items[-1] += " " + l.strip()
+        parts.append("<ul>%s</ul>" % "".join("<li>%s</li>" % inline(i) for i in items))
+    else:
+        parts.append("<p>%s</p>" % inline(" ".join(l.strip() for l in block)))
+
+print(f"""<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>B-Side</title>
+    <item>
+      <title>B-Side {version}</title>
+      <pubDate>{email.utils.formatdate()}</pubDate>
+      <sparkle:version>{build}</sparkle:version>
+      <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[{"".join(parts)}]]></description>
+      <enclosure url="https://github.com/anhile/b-side/releases/download/v{version}/B-Side-{version}.dmg" type="application/octet-stream" {enclosure}/>
+    </item>
+  </channel>
+</rss>""")
+PY
+"$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} "$DIST/appcast.xml" >/dev/null
+
+echo "Done: $DMG, $DIST/B-Side.dmg and $DIST/appcast.xml"
 shasum -a 256 "$DMG"

@@ -3,8 +3,12 @@
 A release is one file, `B-Side-<version>.dmg`: a universal app (Apple
 silicon and Intel) signed with Developer ID and the hardened runtime,
 notarised by Apple and stapled. A Mac opens it without a Gatekeeper warning.
+Next to it goes `appcast.xml`, which tells the copies of B-Side already
+installed that it is out: their updater (Sparkle) reads the newest
+release's appcast once a day, if the user agreed, and installs the image
+only when it carries the update key's signature.
 
-`scripts/release.sh` does all of it. It needs two things set up once.
+`scripts/release.sh` does all of it. It needs three things set up once.
 
 ## Once on the Mac that releases
 
@@ -30,6 +34,21 @@ xcrun notarytool store-credentials b-side-notary --apple-id <your Apple ID> --te
 The team ID is the ten characters in brackets at the end of the
 certificate's name.
 
+**3. The update key.** Unlike the first two, it needs no Apple account,
+and it is needed for ad hoc releases too. Build once (`scripts/build.sh`)
+so Sparkle's tools are downloaded, then make the key:
+
+```bash
+build/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys
+```
+
+The private half stays in the login keychain ("Private key for signing
+Sparkle updates"); the command prints the public half. Put that in
+`project.yml` as `SPARKLE_PUBLIC_KEY` and commit it. Back up the private
+half (`generate_keys -x <file>` exports it, `-f <file>` imports it on
+another Mac): **without it no update reaches anyone who has B-Side**, and a
+new key means every user installs the next version by hand.
+
 ## Each release
 
 ```bash
@@ -37,8 +56,8 @@ scripts/release.sh 1.0.0
 ```
 
 The script:
-1. Refuses to start without the certificate, without the credentials, or
-   with uncommitted changes.
+1. Refuses to start without the certificate, without the credentials,
+   without the public update key, or with uncommitted changes.
 2. Builds for arm64 and x86_64. The version is the argument; the build
    number is the number of commits.
 3. Signs the app with the hardened runtime and a timestamp. B-Side has no
@@ -48,10 +67,14 @@ The script:
    ticket to it.
 5. Puts the app and a link to `/Applications` in a disk image, signs,
    notarises and staples the image, and asks Gatekeeper about it.
-6. Leaves `dist/B-Side-<version>.dmg`, the same image as
-   `dist/B-Side.dmg`, and prints the SHA-256.
+6. Signs the image with the update key and writes `dist/appcast.xml`: this
+   release's version, build number and signature, and its notes from
+   `docs/releases/<version>.md` up to `## Install`, which Sparkle shows
+   before installing. The appcast is signed as a whole too.
+7. Leaves `dist/B-Side-<version>.dmg`, the same image as
+   `dist/B-Side.dmg`, the appcast, and prints the SHA-256.
 
-Both images go into the release. The one without the version makes a link
+All three files go into the release. The one without the version makes a link
 that never changes and always gets the newest release, for the website and
 the README:
 
@@ -64,11 +87,14 @@ start it. After that, tag and publish:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
-gh release create v1.0.0 dist/B-Side-1.0.0.dmg dist/B-Side.dmg --title "B-Side 1.0.0" --notes-file docs/releases/1.0.0.md
+gh release create v1.0.0 dist/B-Side-1.0.0.dmg dist/B-Side.dmg dist/appcast.xml --title "B-Side 1.0.0" --notes-file docs/releases/1.0.0.md
 ```
 
 The release's text is written beforehand in `docs/releases/<version>.md`,
 with the image's SHA-256 in it. Tag the commit the image was built from.
+Publish the release last: the moment it is the latest, every B-Side that
+checks offers it. A draft or a pre-release is not "latest", and nobody is
+offered it.
 
 ## Trying the script without Apple
 
@@ -76,9 +102,12 @@ with the image's SHA-256 in it. Tag the commit the image was built from.
 scripts/release.sh 0.0.1 --adhoc
 ```
 
-The same build and disk image, signed ad hoc and not notarised. It runs on
-the Mac that built it and shows that the app works under the hardened
-runtime.
+The same build, disk image and appcast, signed ad hoc and not notarised,
+and without the hardened runtime: under it, library validation refuses
+Sparkle.framework, which has no team to match when nothing is signed with
+a certificate. To try it without the real update key:
+`SPARKLE_PUBLIC_KEY=<a test public key> BSIDE_UPDATE_KEY_FILE=<its private
+key file> scripts/release.sh 0.0.1 --adhoc`.
 
 ## Before there is a certificate
 

@@ -45,6 +45,7 @@ enum Keys {
     static let signOutTest = "signOutTest"       // debug, with freshStart only: sign out once the page is ready
     static let searchTest = "searchTest"         // debug: search these words, all kinds, once the page is ready, and log it
     static let freshStart = "freshStart"         // debug: a first launch: scratch settings and a web store with no cookies
+    static let updateFeed = "updateFeed"         // debug: read this appcast once at launch, show nothing, and log what it offers
 }
 
 enum Settings {

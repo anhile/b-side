@@ -10,6 +10,7 @@ page lists everything that leaves your Mac and everything that is kept on it.
 | **Google** (`music.youtube.com`, `googlevideo.com`, `ytimg.com`, `accounts.google.com`) | What a browser with YouTube Music open would send: your Google session, what you play, search, like and add to playlists | Always; this is the player |
 | **LRCLIB** (`lrclib.net`) | The title, artist and length of the current track | Only when you open Lyrics and YouTube Music has no timed lyrics for the track |
 | **The B-Side server** (`api.b-side.anhile.com`, or the address you set) | The words of a new vibe, the artists' mix you chose, and a random ID made once on this Mac | Only if you turn on "Read vibes on the B-Side server" in Settings, Vibes. Off by default |
+| **GitHub** (`github.com`, and its download servers) | A request for the newest release's appcast, which names B-Side's version; the new version's disk image when you install it | Once a day, if you said yes to "Check for updates automatically" (asked at the second launch; Settings, General); and when you choose Check for Updates… |
 | **Apple** | Nothing from B-Side. With the server off, vibes are read by Apple's on-device model, on this Mac | |
 
 Plays reach your YouTube Music history, as in a browser: B-Side does not
@@ -36,7 +37,7 @@ list is in
 | Where | What |
 |---|---|
 | WebKit's data store for B-Side | Your Google session (cookies, site data), as a browser keeps it. Sign Out in Settings, Account removes it |
-| Preferences (`com.anhile.bside`) | Settings, your Vibe tiles with the words they were made from, the last track and where it stopped, the random server ID |
+| Preferences (`com.anhile.bside`) | Settings, your Vibe tiles with the words they were made from, the last track and where it stopped, the random server ID, when updates were last checked |
 | `~/Library/Application Support/B-Side/events.log` | A diagnostic log: track changes, play and pause, errors, what a new vibe was read as, memory once a minute. No account name, no search queries. It is never sent anywhere |
 
 To remove everything: sign out in Settings, quit B-Side, then delete the

@@ -26,6 +26,7 @@ struct BSideApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) { CheckForUpdatesButton() }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { SettingsWindow.show(player: player) }
                     .keyboardShortcut(",", modifiers: .command)
@@ -89,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        _ = Updates.shared // starts the daily check, if the user agreed to it
         // At login B-Side is there for the media keys, not to be looked at.
         let atLogin = LoginItem.launchedAtLogin()
         let inMenuBar = atLogin || Settings.bool(Keys.startHidden)
