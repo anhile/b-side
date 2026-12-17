@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The main window: page dots, three pages side by side, and the strip with
-/// what is playing under the first two.
+/// The main window: the bar with the page tabs, the four pages, and the
+/// strip with what is playing under the pages that are not Now Playing.
 struct PlayerWindow: View {
     @Environment(PlayerController.self) private var player
     @EnvironmentObject private var navigation: Navigation
@@ -16,15 +16,10 @@ struct PlayerWindow: View {
     /// content built again at a new size shows the colour at once.
     @State private var tintBottom: CGFloat = PlayerWindow.lastTintBottom * Theme.scale
     private static var lastTintBottom: CGFloat = 0
-    /// The page the pager shows; follows `navigation.page` by a jump, and
-    /// leads it on a swipe.
-    @State private var shownPage: Page? = .nowPlaying
-    /// The height under the bar, which every page of the pager is given.
+    /// The height under the bar, which every page is given.
     @State private var pagesHeight: CGFloat?
-    @State private var pageDipped = false
     /// Not hidden, minimised or covered by other windows.
     @State private var windowVisible = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -80,13 +75,13 @@ struct PlayerWindow: View {
                     VStack(spacing: Theme.Space.xs) {
                         if let notice = player.notice {
                             NoticeView(text: notice)
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .transition(.opacity)
                         }
                         footer
                     }
                     .padding(.bottom, Theme.Space.xs)
                     .animation(.easeInOut(duration: Theme.Motion.feedback), value: showsFooter)
-                    .animation(.snappy(duration: Theme.Motion.page), value: player.notice)
+                    .animation(.easeOut(duration: Theme.Motion.page), value: player.notice)
                 }
                 .sheet(item: $navigation.newPlaylist) { request in
                     PlaylistNameSheet(request: request)
@@ -164,70 +159,26 @@ struct PlayerWindow: View {
         tint ?? (player.hasTrack ? ArtworkTint.cached(for: player.state.artworkURL) : nil)
     }
 
-    @ViewBuilder
+    /// All four pages stay built, so each keeps its place (a scroll, a
+    /// search, an open album) while another shows. Changing pages is a
+    /// fade: the page left goes at once, the new one fades in, and nothing
+    /// slides. No swipe between pages: they are sections, not a deck.
     private var pages: some View {
-        if reduceMotion {
-            // Nothing slides: the current page fades in over the previous
-            // one. Dots and Command-1, 2, 3 change pages; the swipe does not.
-            ZStack {
-                page(navigation.page ?? .nowPlaying)
-                    .id(navigation.page ?? .nowPlaying)
-                    .transition(.opacity)
+        let current = navigation.page ?? .nowPlaying
+        return ZStack(alignment: .top) {
+            ForEach(Page.allCases) { item in
+                let shown = item == current
+                page(item)
+                    // The height is given: a page that wants more runs off
+                    // the bottom, not under the bar or past the window.
+                    .frame(maxWidth: .infinity)
+                    .frame(height: pagesHeight, alignment: .top)
+                    .opacity(shown ? 1 : 0)
+                    .allowsHitTesting(shown)
+                    .accessibilityHidden(!shown)
+                    .zIndex(shown ? 1 : 0)
+                    .animation(shown ? .easeOut(duration: Theme.Motion.pageFadeIn) : nil, value: current)
             }
-            .animation(.easeInOut(duration: Theme.Motion.page), value: navigation.page)
-        } else {
-            pager
-        }
-    }
-
-    /// A paging scroll view gives the two-finger swipe, and the page follows
-    /// the finger, with no custom gesture code. A tab, a shortcut or a link
-    /// does not scroll through the pages between: the page dips out, the
-    /// pager jumps, and the new page comes in.
-    private var pager: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                ForEach(Page.allCases) { item in
-                    // The height is given, not left to the scroll view: a
-                    // horizontal one is as tall as its pages want, and they
-                    // took the window's starting height at any size, so an
-                    // empty state chose its largest layout and spilled over.
-                    page(item)
-                        .containerRelativeFrame(.horizontal)
-                        .frame(height: pagesHeight, alignment: .top) // anything taller runs off the bottom, not under the bar
-                        .id(item)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $shownPage)
-        .scrollIndicators(.never)
-        .opacity(pageDipped ? 0 : 1)
-        .onAppear { shownPage = navigation.page }
-        // A swipe: the pager moved, the tabs follow.
-        .onChange(of: shownPage) { _, shown in
-            if let shown, shown != navigation.page { navigation.page = shown }
-        }
-        // Anything else: jump there.
-        .onChange(of: navigation.page) { _, target in
-            guard target != shownPage else { return }
-            jump(to: target)
-        }
-    }
-
-    /// At once, unseen, then the page fades in: no waiting on a fade out,
-    /// nothing in between slides past.
-    private func jump(to target: Page?) {
-        var instant = Transaction()
-        instant.disablesAnimations = true
-        withTransaction(instant) {
-            pageDipped = true
-            shownPage = target
-        }
-        // On the next turn, so the hidden frame is drawn first.
-        DispatchQueue.main.async {
-            withAnimation(.easeOut(duration: Theme.Motion.pageFadeIn)) { pageDipped = false }
         }
     }
 

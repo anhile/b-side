@@ -9,7 +9,6 @@ struct ExplorePage: View {
     @Environment(PlayerController.self) private var player
     @EnvironmentObject private var navigation: Navigation
     @Environment(\.footerRoom) private var footerRoom
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var query = ""
     @State private var kind = SearchKind.all
@@ -23,17 +22,19 @@ struct ExplorePage: View {
                 if let route = navigation.explorePath.last {
                     routePage(route)
                         .id(navigation.explorePath.count)
-                        .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                        .transition(.opacity)
                 } else {
                     searchContent
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                        .transition(.opacity)
                 }
             }
             .clipped()
             .environment(\.exploreBarHeight, barHeight)
             bar
         }
-        .animation(.easeInOut(duration: Theme.Motion.page), value: navigation.explorePath.count)
+        // A crossfade, not a slide: an album opened from an artist, Back, or
+        // a page opened from another one all change the same way.
+        .animation(.easeOut(duration: Theme.Motion.pageFadeIn), value: navigation.explorePath.count)
         // Arriving on the search, by a tab, a shortcut or Back: type at once.
         .onChange(of: navigation.page) {
             if showsSearch { focusRequest += 1 }

@@ -9,7 +9,6 @@ struct NowPlayingStrip: View {
     @Environment(PlayerController.self) private var player
     @EnvironmentObject private var navigation: Navigation
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let open: () -> Void
     @State private var width: CGFloat = 0
 
@@ -34,12 +33,12 @@ struct NowPlayingStrip: View {
                         } else if let label = player.sourceLabel {
                             SourceLine(label: label)
                                 .id(label)
-                                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                                .transition(.opacity)
                         }
                     }
                     .frame(maxHeight: .infinity)
                     .clipped()
-                    .animation(.snappy(duration: Theme.Motion.page), value: player.sourceLabel)
+                    .animation(.easeOut(duration: Theme.Motion.page), value: player.sourceLabel)
                 }
                 .contentShape(Rectangle())
             }

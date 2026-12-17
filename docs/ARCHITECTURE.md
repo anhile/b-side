@@ -126,16 +126,16 @@ catalog; `scripts/check-design.sh` fails on raw values. Settings keeps the
 system look and is exempt. Parts drawn by hand instead of system controls
 are marked `CUSTOM:` in their comment, with the reason.
 
-The window is three pages side by side in a paging scroll view, a glass bar
-on top and the strip with the current track at the bottom.
+The window is four pages stacked in one place, all kept built so each
+keeps its state, with only the current one shown (it fades in); a glass
+bar on top and the strip with the current track at the bottom.
 [design/SCREENS.md](../design/SCREENS.md) has one spec per screen.
 
 Every size in Theme is multiplied by `Theme.scale`: 1 for Small, 1.15 for
 Medium, 1.3 for Large (Settings, Appearance). A layout exists for one scale only, so
 changing it builds the window's content again (`WindowSize`, `.id` in
 BSideApp). The window itself is dragged to any size from
-`Theme.Size.window` to twice that; the pages fill it: the pager's pages
-take the window's width, the vibe tiles grow and gain a third column, the
+`Theme.Size.window` to twice that; the pages fill it: they take the window's width, the vibe tiles grow and gain a third column, the
 lists and Up Next get longer, the artwork grows as far as the width lets
 it. SwiftUI keeps the window's frame in the defaults; a test run forgets
 it (MainWindow), so the user's window stays where it was.

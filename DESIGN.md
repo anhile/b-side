@@ -19,9 +19,9 @@ Mockups are made in SwiftUI, not Figma: `-snapshot` renders every page in its
 states, light and dark, into `design/audit/`. Figma keeps the moodboard and
 Foundations only. Screen specs live in [design/SCREENS.md](design/SCREENS.md).
 
-Done: everything below, including glass (`Design/Glass.swift`) and the Reduce
-Motion cross-fade. With Reduce Motion on, pages change by the icons and the
-keyboard only; the swipe is off, since a swipe is a slide.
+Done: everything below, including glass (`Design/Glass.swift`). Pages change
+by the icons and the keyboard only, with a fade; there is no swipe between
+them, and nothing slides sideways.
 
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM
@@ -215,7 +215,10 @@ Two other fixes are ruled out:
 ## Motion
 
 - Feedback (press, hover): 150 ms.
-- Page change: 300 ms, and the page follows the finger during a swipe.
+- Page change, and opening an album, an artist or a playlist and going back:
+  the old view goes at once, the new one fades in over 150 ms. No slides:
+  a view that moves sideways says "there is more beside this", and the
+  pages are sections, not a deck.
 - One easing: the system spring, no bounce.
 - One deliberate moment: the record. It turns while music plays (4 s a turn),
   stops like a turntable on pause (runs on, rolls back) and slides into the
@@ -254,7 +257,6 @@ not an icon.
 
 | Input | Action |
 |---|---|
-| Two-finger swipe left or right | Next or previous page |
 | Click a page icon at the top right | That page |
 | Command-1, Command-2, Command-3 | Now Playing, Vibe, Playlists |
 | View menu | The same two commands |

@@ -114,7 +114,7 @@ make them 15% and 30% bigger, and the window's least size with them.
   line, tail truncation, tooltip) / no artwork (surface placeholder with a
   note) / signed out / player failed
 - Entry and exit: third dot, Command-3, the strip on the other pages; leaves
-  by swipe or dots
+  by the tabs or the keyboard
 
 Status: passed the rubric on 2026-09-30, iteration 2 (design/audit).
 

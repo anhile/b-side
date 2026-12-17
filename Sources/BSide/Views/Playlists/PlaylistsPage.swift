@@ -39,10 +39,10 @@ struct PlaylistsPage: View {
             ZStack {
                 if let playlist = player.openPlaylist {
                     PlaylistTracks(playlist: playlist)
-                        .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                        .transition(.opacity)
                 } else {
                     library
-                        .transition(reduceMotion ? .opacity : .move(edge: .leading))
+                        .transition(.opacity)
                 }
             }
             .clipped()
@@ -51,7 +51,7 @@ struct PlaylistsPage: View {
             .task(id: pageShown) { if pageShown { player.refreshPlaylists() } }
             bar
         }
-        .animation(.easeInOut(duration: Theme.Motion.page), value: player.openPlaylist?.id)
+        .animation(.easeOut(duration: Theme.Motion.pageFadeIn), value: player.openPlaylist?.id)
     }
 
     private var library: some View {

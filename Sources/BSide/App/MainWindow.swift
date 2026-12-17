@@ -37,8 +37,8 @@ enum MainWindow {
         // test run must leave alone: its window is moved off the screen and
         // resized, and the user's window would open there next time.
         if Settings.isScratch { forgetFrame(window) }
-        // The first time, or in a test run: the starting size. SwiftUI's
-        // own guess is the pager's, as wide as the window may be.
+        // The first time, or in a test run: the starting size, not SwiftUI's
+        // own guess.
         if !Settings.isSnapshot, UserDefaults.standard.string(forKey: frameKey) == nil {
             window.setContentSize(Theme.Size.windowStart)
         }
