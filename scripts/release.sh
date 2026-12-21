@@ -51,6 +51,18 @@ else
     exit 1
   fi
 fi
+# An ad hoc build is also how a release goes out before there is a
+# certificate (docs/RELEASING.md), so say what the real path refuses.
+if [[ "$IDENTITY" == "-" && -n "$(git status --porcelain)" ]]; then
+  echo "warning: the working tree has changes; a release is built from a commit." >&2
+fi
+if [[ ! -f "docs/releases/$VERSION.md" ]]; then
+  if [[ "$IDENTITY" != "-" ]]; then
+    echo "No docs/releases/$VERSION.md: the appcast shows its notes before installing." >&2
+    exit 1
+  fi
+  echo "warning: no docs/releases/$VERSION.md, so the appcast will carry no notes." >&2
+fi
 
 # The updater installs only what this key signed; without it a release
 # would reach no one who has B-Side already.
@@ -61,6 +73,13 @@ if ! grep -qE 'SPARKLE_PUBLIC_KEY: "?[A-Za-z0-9+/]{43}=' project.yml && [[ -z "$
   exit 1
 fi
 
+# The build number is the count of commits, and Sparkle offers an update
+# only when the appcast's number is higher than the installed one. A shallow
+# clone counts only what it fetched, and its release would never be offered.
+if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+  echo "This clone is shallow, so the commit count is not the build number. Run: git fetch --unshallow" >&2
+  exit 1
+fi
 BUILD_NUMBER="$(git rev-list --count HEAD)"
 DERIVED="build/release"
 APP="$DERIVED/Build/Products/Release/B-Side.app"
@@ -77,6 +96,17 @@ xcodebuild -project BSide.xcodeproj -scheme BSide -configuration Release \
   ${SPARKLE_PUBLIC_KEY:+SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY"} \
   clean build
 SPARKLE_BIN="$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin"
+
+# The key in the app must be the public half of the key that signs below:
+# otherwise every B-Side that has this version refuses all later updates.
+APP_KEY="$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$APP/Contents/Info.plist")"
+if [[ -z "${BSIDE_UPDATE_KEY_FILE:-}" ]]; then
+  SIGNING_KEY="$("$SPARKLE_BIN/generate_keys" -p | tail -1 | tr -d '[:space:]')"
+  if [[ "$APP_KEY" != "$SIGNING_KEY" ]]; then
+    echo "The app's update key ($APP_KEY) is not the keychain's ($SIGNING_KEY). See docs/RELEASING.md." >&2
+    exit 1
+  fi
+fi
 
 rm -rf "$DIST"
 mkdir -p "$STAGE"
@@ -196,6 +226,13 @@ print(f"""<?xml version="1.0" encoding="utf-8"?>
 </rss>""")
 PY
 "$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} "$DIST/appcast.xml" >/dev/null
+
+# Read back what the updater will check: both signatures with the key, then
+# the appcast against the image (scripts/check-appcast.sh).
+SIGNATURE="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$ENCLOSURE")"
+"$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} --verify "$DMG" "$SIGNATURE"
+"$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} --verify "$DIST/appcast.xml"
+scripts/check-appcast.sh "$VERSION" "$BUILD_NUMBER"
 
 echo "Done: $DMG, $DIST/B-Side.dmg and $DIST/appcast.xml"
 shasum -a 256 "$DMG"
