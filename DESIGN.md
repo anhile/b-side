@@ -21,7 +21,9 @@ Foundations only. Screen specs live in [design/SCREENS.md](design/SCREENS.md).
 
 Done: everything below, including glass (`Design/Glass.swift`). Pages change
 by the icons and the keyboard only, with a fade; there is no swipe between
-them, and nothing slides sideways.
+them, and nothing slides sideways. The one swipe is back: two fingers to the
+right on an artist, an album or a playlist do what its Back button does,
+with the same fade (decided on 2026-12-21).
 
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM
@@ -218,7 +220,8 @@ Two other fixes are ruled out:
 - Page change, and opening an album, an artist or a playlist and going back:
   the old view goes at once, the new one fades in over 150 ms. No slides:
   a view that moves sideways says "there is more beside this", and the
-  pages are sections, not a deck.
+  pages are sections, not a deck. The swipe back fades the same way when it
+  counts; nothing follows the finger.
 - One easing: the system spring, no bounce.
 - One deliberate moment: the record. It turns while music plays (4 s a turn),
   stops like a turntable on pause (runs on, rolls back) and slides into the
@@ -260,6 +263,7 @@ not an icon.
 | Click a page icon at the top right | That page |
 | Command-1, Command-2, Command-3 | Now Playing, Vibe, Playlists |
 | View menu | The same two commands |
+| Two-finger swipe right on an artist, an album or a playlist | Back, as its Back button; never another page. Only while "Swipe between pages" in System Settings, Trackpad, uses two fingers |
 
 The page icons (waves, a list with play, a record) are not a standard macOS
 control, so they are built as real buttons in the glass bar at the top
