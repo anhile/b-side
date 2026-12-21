@@ -57,9 +57,12 @@ scripts/release.sh 1.0.0
 
 The script:
 1. Refuses to start without the certificate, without the credentials,
-   without the public update key, or with uncommitted changes.
+   without the public update key, without `docs/releases/<version>.md`,
+   with uncommitted changes, or in a shallow clone (the build number would
+   be wrong).
 2. Builds for arm64 and x86_64. The version is the argument; the build
-   number is the number of commits.
+   number is the number of commits. Then checks that the update key in the
+   app is the public half of the keychain's.
 3. Signs the app with the hardened runtime and a timestamp. B-Side has no
    entitlements: it is not sandboxed, and the page plays in WebKit's own
    processes.
@@ -70,7 +73,10 @@ The script:
 6. Signs the image with the update key and writes `dist/appcast.xml`: this
    release's version, build number and signature, and its notes from
    `docs/releases/<version>.md` up to `## Install`, which Sparkle shows
-   before installing. The appcast is signed as a whole too.
+   before installing. The appcast is signed as a whole too. Both
+   signatures are verified, and `scripts/check-appcast.sh` reads the
+   appcast against the image: one item, the version and build number, the
+   download address the release will have, the size, the notes.
 7. Leaves `dist/B-Side-<version>.dmg`, the same image as
    `dist/B-Side.dmg`, the appcast, and prints the SHA-256.
 
@@ -116,6 +122,27 @@ stopped by Gatekeeper ("Apple could not verify…"), and the user allows it
 once in System Settings → Privacy & Security → Open Anyway. The README and
 each release's text say so, and offer building from source instead: an app
 built on one's own Mac is not quarantined, so Gatekeeper does not ask.
+
+The update key is needed all the same: the appcast and the image are
+signed with it, and B-Side installs nothing else. The steps, from the
+commit that sets the version and the notes:
+
+```bash
+git switch main && git pull                    # the release commit, nothing changed
+scripts/release.sh 1.0.0 --adhoc               # read any "warning:" lines
+# put the printed SHA-256 into docs/releases/1.0.0.md, commit it
+git tag v1.0.0 <the release commit> && git push origin main v1.0.0
+gh release create v1.0.0 dist/B-Side-1.0.0.dmg dist/B-Side.dmg dist/appcast.xml --title "B-Side 1.0.0" --notes-file docs/releases/1.0.0.md
+```
+
+The SHA-256 commit changes no code, but it adds a commit: the tag goes on
+the commit the image was built from, whose count is the build number in
+the appcast.
+
+Once it is out, B-Side's Check for Updates… on the new version should say
+it is up to date; an error there means the appcast or its signature is
+wrong, and `~/Library/Application Support/B-Side/events.log` has the
+reason (lines starting `updates` or `error`).
 
 ## When the notary refuses
 
