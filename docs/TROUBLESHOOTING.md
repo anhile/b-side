@@ -90,6 +90,13 @@ running. Turn on **Open at login** in Settings, General: B-Side then waits in
 the menu bar and takes the key. Details:
 [research/default-player.md](research/default-player.md).
 
+## A HomePod is not in Sound Output
+
+macOS counts an AirPlay speaker as an output only once it is picked. In the
+"…" menu choose Sound Output, **AirPlay Speakers…**, and pick it in the Sound
+settings (or in Control Center, Sound). All of the Mac's sound then goes there,
+B-Side's with it.
+
 ## Ads
 
 B-Side plays through Google's player and does not remove ads. Without

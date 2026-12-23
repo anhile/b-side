@@ -349,7 +349,8 @@ struct NowPlayingPage: View {
     }
 
     /// Where the Mac's sound goes: the outputs it has, the one in use
-    /// checked, then the paired Bluetooth devices that are not connected.
+    /// checked, then the way to AirPlay speakers and the paired Bluetooth
+    /// devices that are not connected.
     private var soundOutput: some View {
         Menu {
             ForEach(outputs.devices) { device in
@@ -359,6 +360,11 @@ struct NowPlayingPage: View {
             }
             .onAppear { outputs.refreshPaired() }
             Divider()
+            // A HomePod is an output only after macOS itself has picked it,
+            // so the list above lacks it until then.
+            Button { NSWorkspace.shared.open(AudioOutputs.systemSettings) } label: {
+                Label("AirPlay Speakers…", systemImage: "airplayaudio")
+            }
             if outputs.listsPaired {
                 ForEach(outputs.paired) { device in
                     Button { outputs.connect(device) } label: {

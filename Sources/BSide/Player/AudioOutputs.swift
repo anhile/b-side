@@ -52,6 +52,9 @@ final class AudioOutputs: ObservableObject {
     /// The Bluetooth device being connected, to get the sound once it is there.
     private var wanted: (address: String, since: Date)?
 
+    /// Where macOS lists the AirPlay speakers on the network.
+    static let systemSettings = URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!
+
     private static let system = AudioObjectID(kAudioObjectSystemObject)
 
     private init() {
