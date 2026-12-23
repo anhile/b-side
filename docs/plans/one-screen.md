@@ -28,6 +28,15 @@ Decided by the owner on 2026-12-23:
 4. **The field** (Command-K, or just typing). Words make a vibe; a name
    finds a playlist, an artist or a song. Enter plays.
 
+Added by the owner on 2026-12-23, after the first draft:
+- **Simple outside, everything inside.** At rest the Playing screen shows
+  only the cover, the title and the progress. The pointer over the window
+  brings the controls, with Tune and More in the corners. More is one
+  plain list: Speaker, Equalizer, Lyrics, Up next, Sleep timer, Add to
+  playlist, Settings. Every row of it is also found by typing in the field.
+- **The cover moves with the music**: the dithered picture lifts and
+  twitches on the beat, so it reads as part of the idea, not as a picture.
+
 Gone: the Vibe, Playlists and Explore pages, the mood tiles, the New Vibe
 sheet, the Sound Output menu. Settings keep their window.
 
@@ -89,6 +98,24 @@ The parts of the day differ, so the hour does say something. Limits:
   real evening of listening.
 - A guess is a list of artists; the name ("Calm evening"), the reason
   and the queue made from it are the next steps.
+
+### Hearing the music, for the cover and an equalizer (2026-12-23)
+
+Tried: Web Audio in the player page (`createMediaElementSource` on the
+player's element, into an analyser). The context runs, and the analyser
+reads silence: WebKit does not hand this kind of stream to Web Audio. So
+neither the beat nor an equalizer can be done inside the page.
+
+What is left, none of it tried yet:
+- **A Core Audio tap on B-Side's own sound** (macOS 14.4 and later). It
+  can listen without changing the sound, which is enough for the beat.
+  macOS asks the listener to allow audio capture, so it would be a
+  setting, off until asked for. Nothing to hear locally while the sound
+  goes to an AirPlay speaker, so no beat then.
+- **Without it:** the cover moves by itself, slowly, not on the beat.
+- **An equalizer** needs the tap too, plus muting the original and
+  playing the changed sound from the app: a delay, more CPU, and no
+  AirPlay while it is on. Costly; to decide after the screens are built.
 
 ## 4. Steps
 
