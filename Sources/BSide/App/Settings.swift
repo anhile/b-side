@@ -11,6 +11,7 @@ enum Keys {
     static let guest = "guest"                   // chose to use B-Side without signing in
     static let notifyTrack = "notifyTrack"       // a notification when the next track starts
     static let menuBarTrack = "menuBarTrack"     // the track's name next to the record in the menu bar
+    static let oneScreen = "oneScreen"           // the one-screen look, while it is being built (docs/plans/one-screen.md)
     static let bluetoothOutputs = "bluetoothOutputs" // asked to see paired Bluetooth devices in Sound Output
     static let playlistOrder = "playlistOrder"   // the user's order of the playlists, by ID
     static let theme = "theme"                   // ThemeMode: system, light or dark
@@ -45,6 +46,7 @@ enum Keys {
     static let signOutTest = "signOutTest"       // debug, with freshStart only: sign out once the page is ready
     static let airPlayTest = "airPlayTest"       // debug: open the list of AirPlay speakers this many seconds after the page is ready, and log the windows
     static let memoryTest = "memoryTest"         // debug, scratch runs only: a made-up hour of listening through the memory, logged
+    static let playGuess = "playGuess"           // debug: play what the listening memory says fits now, once the page is ready
     static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
     static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold
     static let searchTest = "searchTest"         // debug: search these words, all kinds, once the page is ready, and log it

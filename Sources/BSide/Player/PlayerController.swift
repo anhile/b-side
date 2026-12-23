@@ -628,6 +628,33 @@ final class PlayerController: NSObject {
         EventLog.write("account\tguest")
     }
 
+    /// A track from the last session is shown, and nothing is loaded for it yet.
+    var isRestored: Bool { unloaded != nil }
+
+    /// A guess is being turned into songs.
+    private(set) var isStartingGuess = false
+
+    /// Plays what the listening memory says fits now: the artists are
+    /// searched, as a vibe's are, and one of their songs' radios starts.
+    /// With no memory, or nothing found, Liked Music.
+    func play(_ guess: Guess) {
+        guard !isStartingGuess else { return }
+        guard let first = guess.artists.first else { return playVibe() }
+        isStartingGuess = true
+        Task {
+            defer { isStartingGuess = false }
+            let reading = VibeMaker.Reading(name: "", tags: [], artists: Array(guess.artists.prefix(Tuning.guessArtistsSearched)),
+                                            vocals: .any, byServer: true)
+            let found = try? await VibeMaker.find(first, reading: reading, vocals: .any, search: findSongs)
+            guard let found, !found.anchors.isEmpty else {
+                EventLog.write("guess\tnothing found, Liked Music instead")
+                return playVibe()
+            }
+            EventLog.write("guess\t\(guess.part.rawValue), \(guess.basis): \(found.artists.joined(separator: ", "))")
+            play(Mood(id: Guess.moodID, name: "For now", source: .described(prompt: "", anchors: found.anchors.map(\.videoID))))
+        }
+    }
+
     func play(_ mood: Mood) {
         load(mood.target, from: .mood(mood.id), startAt: nil)
     }
@@ -1669,7 +1696,7 @@ final class PlayerController: NSObject {
         }
         let old = state
         state = new
-        ListeningMemory.shared.update(new, from: label(of: source)?.name ?? "")
+        ListeningMemory.shared.update(new, from: label(of: source)?.name ?? (source == .mood(Guess.moodID) ? "Guess" : ""))
         if !new.videoID.isEmpty { isLoading = false }
         clock = clock.following(new, at: Date(), sameTrack: new.videoID == old.videoID)
         nowPlaying.update(new)
@@ -1754,6 +1781,9 @@ final class PlayerController: NSObject {
                             .map { "\(type(of: $0)) \($0.frame) alpha \($0.alphaValue)" }.joined(separator: "; "))
                     }
                 }
+            }
+            if Settings.bool(Keys.playGuess) || UserDefaults.standard.bool(forKey: Keys.playGuess) {
+                play(Guess.make(from: ListeningMemory.all()))
             }
             if let pages = Settings.defaults.string(forKey: Keys.browseTest) {
                 Task {

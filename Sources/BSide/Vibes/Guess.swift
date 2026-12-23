@@ -24,6 +24,34 @@ struct Guess: Equatable {
     var listens: Int
     var basis: String
 
+    /// The id of the vibe a guess plays as; it is not among the saved ones.
+    static let moodID = "guess"
+
+    /// "Wednesday evening": the day and the part of it.
+    func title(at date: Date = Date()) -> String {
+        let day = DateFormatter()
+        day.dateFormat = "EEEE"
+        day.locale = Locale(identifier: "en_US")
+        let part = switch self.part {
+        case .night: "night"
+        case .morning: "morning"
+        case .day: "afternoon"
+        case .evening: "evening"
+        }
+        return "\(day.string(from: date))\n\(part)."
+    }
+
+    /// Why this: the artists it rests on, and how sure it is.
+    var reason: String {
+        guard !artists.isEmpty else { return "Liked Music, shuffled." }
+        let names = artists.prefix(3).joined(separator: ", ") + "."
+        return switch basis {
+        case "exact": "\(names) Your usual at this hour."
+        case "part": "\(names) What you play at this time of day."
+        default: "\(names) What you play most."
+        }
+    }
+
     /// A listen counts by its minutes, less as it gets older; a track
     /// passed over in its first half-minute counts against its artist, a
     /// liked one counts more.

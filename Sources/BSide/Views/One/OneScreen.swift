@@ -1,0 +1,447 @@
+import SwiftUI
+
+/// The one-screen look (docs/plans/one-screen.md): what B-Side would put
+/// on now, with one Play; then only the music; everything else in one list.
+/// Two colours, ink on paper.
+struct OneScreen: View {
+    @Environment(PlayerController.self) private var player
+    @Environment(\.previewOne) private var preview
+    /// Not hidden, minimised or covered: the cover moves only then.
+    let windowVisible: Bool
+
+    /// The launch screen asked for while music plays, to pick again.
+    @State private var showsLaunch = false
+    @State private var showsMore = false
+
+    private enum Shown { case launch, playing, more }
+
+    private var shown: Shown {
+        switch preview {
+        case .launch: return .launch
+        case .rest, .hover: return .playing
+        case .more: return .more
+        case nil: break
+        }
+        if showsMore { return .more }
+        let nothing = !(player.hasTrack || player.isLoading) || player.isRestored
+        return showsLaunch || nothing || player.isStartingGuess ? .launch : .playing
+    }
+
+    var body: some View {
+        ZStack {
+            switch shown {
+            case .launch:
+                LaunchScreen(canGoBack: showsLaunch && player.hasTrack && !player.isRestored) { showsLaunch = false }
+                    .transition(.opacity)
+            case .playing:
+                PlayingScreen(moving: windowVisible, showLaunch: { showsLaunch = true }, showMore: { showsMore = true })
+                    .transition(.opacity)
+            case .more:
+                MoreScreen { showsMore = false }
+                    .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, Theme.Mono.margin)
+        .padding(.bottom, Theme.Mono.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Theme.Mono.ink)
+        .background(Theme.Mono.paper)
+        .animation(.easeInOut(duration: Theme.Motion.page), value: shown)
+        // New music is the answer to the launch screen: it gives way.
+        .onChange(of: player.state.videoID) { showsLaunch = false }
+    }
+}
+
+/// What a snapshot shows of the one-screen look.
+enum OnePreview: Equatable {
+    case launch(Guess)
+    case rest, hover, more
+}
+
+private struct OnePreviewKey: EnvironmentKey {
+    static let defaultValue: OnePreview? = nil
+}
+
+extension EnvironmentValues {
+    var previewOne: OnePreview? {
+        get { self[OnePreviewKey.self] }
+        set { self[OnePreviewKey.self] = newValue }
+    }
+}
+
+// MARK: - Parts
+
+/// Small capitals in the fixed-width face.
+struct MonoCap: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(Theme.Mono.cap)
+            .tracking(Theme.Mono.capTracking)
+            .lineLimit(1)
+    }
+}
+
+/// A word that is a button: it dips when pressed, and is underlined under
+/// the pointer.
+struct MonoWordButton: View {
+    let title: String
+    var font = Theme.Mono.cap
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title.uppercased())
+                .font(font)
+                .tracking(Theme.Mono.capTracking)
+                .lineLimit(1)
+                .padding(.vertical, Theme.Space.xxs)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .frame(height: Theme.Mono.rule)
+                        .scaleEffect(x: hovering ? 1 : 0, anchor: .leading)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MonoPressStyle())
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: Theme.Mono.controls), value: hovering)
+        .pointingHand()
+    }
+}
+
+/// Dips when pressed and springs back.
+struct MonoPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? Theme.Mono.pressScale : 1)
+            .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: configuration.isPressed)
+    }
+}
+
+/// A row of a list: a rule above, a name, and a value or an arrow at the
+/// end. Under the pointer the end moves a little; pressed, the row inverts.
+struct MonoRow: View {
+    let title: String
+    var value = "→"
+    let action: () -> Void
+
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Theme.Space.xs) {
+                Text(title)
+                    .font(Theme.Mono.row)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: Theme.Space.xs)
+                MonoCap(value)
+                    .offset(x: hovering ? Theme.Mono.arrowNudge : 0)
+            }
+            .padding(.vertical, Theme.Mono.rowPadding)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowStyle())
+        .overlay(alignment: .top) { Rectangle().frame(height: Theme.Mono.rule) }
+        .onHover { hovering = $0 }
+        .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: hovering)
+        .pointingHand()
+    }
+
+    private struct RowStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .padding(.horizontal, configuration.isPressed ? Theme.Space.xs : 0)
+                .foregroundStyle(configuration.isPressed ? Theme.Mono.paper : Theme.Mono.ink)
+                .background(configuration.isPressed ? Theme.Mono.ink : Theme.Mono.paper)
+                .animation(.easeOut(duration: Theme.Motion.buttonDown), value: configuration.isPressed)
+        }
+    }
+}
+
+/// Rises into place and fades in, a little after the one before it.
+private struct Rise: ViewModifier {
+    let order: Int
+    let shown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : Theme.Mono.riseOffset)
+            .animation(.easeOut(duration: Theme.Mono.riseDuration).delay(Double(order) * Theme.Mono.riseStagger), value: shown)
+    }
+}
+
+extension View {
+    func rise(_ order: Int, shown: Bool) -> some View { modifier(Rise(order: order, shown: shown)) }
+}
+
+// MARK: - Launch
+
+/// What fits now, and why, with one Play; under it, other ways to start.
+struct LaunchScreen: View {
+    @Environment(PlayerController.self) private var player
+    @Environment(\.previewOne) private var preview
+    /// Music plays behind this screen: there is a way back to it.
+    let canGoBack: Bool
+    let back: () -> Void
+
+    @State private var guess: Guess?
+    @State private var arrived = false
+
+    private var shownGuess: Guess? {
+        if case .launch(let fixed) = preview { return fixed }
+        return guess
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                TimelineView(.everyMinute) { context in
+                    MonoCap(context.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
+                }
+                Spacer()
+                if canGoBack { MonoWordButton(title: "Back →", action: back) }
+            }
+            .rise(0, shown: arrived)
+            if let shownGuess {
+                Text(shownGuess.title())
+                    .font(Theme.Mono.statement)
+                    .tracking(Theme.Mono.statementTracking)
+                    .lineSpacing(Theme.Mono.statementLeading)
+                    .minimumScaleFactor(Theme.Mono.statementShrink)
+                    .lineLimit(2)
+                    .padding(.top, Theme.Space.l)
+                    .rise(1, shown: arrived)
+                Text(shownGuess.reason)
+                    .font(Theme.Mono.body)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Theme.Space.s)
+                    .padding(.trailing, Theme.Space.xl)
+                    .rise(2, shown: arrived)
+            }
+            Spacer(minLength: Theme.Space.m)
+            MonoPlayButton(waiting: player.isStartingGuess || player.isLoading) {
+                if let shownGuess { player.play(shownGuess) } else { player.playVibe() }
+            }
+            .frame(maxWidth: .infinity)
+            .rise(3, shown: arrived)
+            Spacer(minLength: Theme.Space.m)
+            VStack(spacing: 0) {
+                if player.hasTrack, player.isRestored {
+                    MonoRow(title: "Continue: \(player.state.title)") { player.play() }
+                }
+                MonoRow(title: "Liked Music") { player.playVibe() }
+                if let problem = player.problem {
+                    MonoCap(problem).frame(maxWidth: .infinity, alignment: .leading).padding(.top, Theme.Space.xs)
+                }
+            }
+            .rise(4, shown: arrived)
+        }
+        .task {
+            if guess == nil { guess = Guess.make(from: ListeningMemory.all()) }
+            arrived = true
+        }
+    }
+}
+
+/// The one button: a disc of ink with Play cut out of it. It grows a
+/// little under the pointer and dips when pressed; while the music is
+/// being found, three dots run in place of the triangle.
+struct MonoPlayButton: View {
+    let waiting: Bool
+    let action: () -> Void
+
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(Theme.Mono.ink)
+                if waiting {
+                    Image(systemName: "ellipsis")
+                        .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion) // tokens-ok: a symbol effect, not a colour
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    Image(systemName: "play.fill")
+                        .offset(x: Theme.Mono.playGlyph / 12) // the triangle's weight sits left of its box
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .font(.system(size: Theme.Mono.playGlyph, weight: .bold))
+            .foregroundStyle(Theme.Mono.paper)
+            .frame(width: Theme.Mono.play, height: Theme.Mono.play)
+            .scaleEffect(hovering && !reduceMotion ? Theme.Mono.hoverScale : 1)
+            .contentShape(Circle())
+        }
+        .buttonStyle(MonoPressStyle())
+        .disabled(waiting)
+        .onHover { hovering = $0 }
+        .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: hovering)
+        .animation(.easeInOut(duration: Theme.Mono.controls), value: waiting)
+        .pointingHand()
+        .help(waiting ? "Finding the music" : "Play")
+        .accessibilityLabel("Play")
+    }
+}
+
+// MARK: - Playing
+
+/// Only the music: the cover, the title, the progress. The controls come
+/// with the pointer and leave a moment after it; paused, they stay.
+struct PlayingScreen: View {
+    @Environment(PlayerController.self) private var player
+    @Environment(\.previewOne) private var preview
+    let moving: Bool
+    let showLaunch: () -> Void
+    let showMore: () -> Void
+
+    @State private var hovering = false
+    @State private var lingering = false
+    @State private var scrub: Double?
+
+    private var controlsShown: Bool {
+        if preview == .hover { return true }
+        if preview == .rest { return false }
+        return hovering || lingering || !player.state.isPlaying
+    }
+
+    private var title: String {
+        if player.state.isAd { return "Advertisement" }
+        return player.state.title.isEmpty ? player.titleWhileLoading : player.state.title
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                MonoWordButton(title: "← Now", action: showLaunch)
+                Spacer()
+                MonoWordButton(title: "More", action: showMore)
+            }
+            .padding(.bottom, Theme.Space.xs)
+            .opacity(controlsShown ? 1 : 0)
+            DitheredCover(url: player.state.artworkURL, moving: moving && player.state.isPlaying && !player.state.isBuffering)
+                .frame(maxWidth: .infinity)
+                .layoutPriority(-1)
+            Text(title)
+                .font(Theme.Mono.title)
+                .tracking(Theme.Mono.titleTracking)
+                .lineLimit(2)
+                .padding(.top, Theme.Space.s)
+                .id(title)
+                .transition(.opacity)
+            Text(player.state.isAd ? player.state.title : player.state.artist)
+                .font(Theme.Mono.body)
+                .lineLimit(1)
+                .padding(.top, Theme.Space.xxs / 2)
+            Spacer(minLength: Theme.Space.s)
+            progress
+            HStack {
+                MonoWordButton(title: player.state.isLiked ? "♥ Liked" : "♡ Like") { player.toggleLike() }
+                    .disabled(player.state.isAd)
+                Spacer()
+                MonoWordButton(title: player.state.isPlaying ? "❚❚ Pause" : "▶ Play", font: Theme.Mono.control) {
+                    player.togglePlayPause()
+                }
+                Spacer()
+                MonoWordButton(title: "Next →") { player.next() }
+                    .disabled(!player.state.hasNext)
+            }
+            .frame(height: Theme.Mono.controlsHeight, alignment: .bottom)
+            .opacity(controlsShown ? 1 : 0)
+            .offset(y: controlsShown ? 0 : Theme.Space.xxs)
+            .allowsHitTesting(controlsShown)
+        }
+        .animation(.easeOut(duration: Theme.Mono.controls), value: controlsShown)
+        .animation(.easeInOut(duration: Theme.Motion.page), value: title)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            hovering = inside
+            guard !inside else { return }
+            lingering = true
+            Task {
+                try? await Task.sleep(for: .seconds(Theme.Mono.controlsLinger))
+                lingering = false
+            }
+        }
+    }
+
+    /// A hairline the whole width, thick as far as the track has played;
+    /// a click or a drag along it seeks.
+    private var progress: some View {
+        TimelineView(PlaybackSeconds(clock: player.clock)) { context in
+            let duration = player.state.duration
+            let position = scrub ?? min(player.position(at: context.date), max(duration, 0))
+            GeometryReader { geometry in
+                let done = duration > 0 ? geometry.size.width * position / duration : 0
+                ZStack(alignment: .leading) {
+                    Rectangle().frame(height: Theme.Mono.progress)
+                    Rectangle().frame(width: max(done, 0), height: Theme.Mono.progressDone)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        guard duration > 0, !player.state.isAd else { return }
+                        scrub = min(max(value.location.x / geometry.size.width, 0), 1) * duration
+                    }
+                    .onEnded { _ in
+                        if let scrub { player.seek(to: scrub) }
+                        scrub = nil
+                    })
+            }
+            .frame(height: Theme.Space.m)
+        }
+    }
+}
+
+// MARK: - More
+
+/// Everything else, as one plain list: a name, and what it is set to.
+struct MoreScreen: View {
+    @Environment(PlayerController.self) private var player
+    @ObservedObject private var outputs = AudioOutputs.shared
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = false
+    let back: () -> Void
+
+    @State private var arrived = false
+    @State private var speakerAnchor = ScreenAnchor()
+
+    private var speaker: String {
+        if player.isOnAirPlay { return "AirPlay" }
+        return outputs.devices.first { $0.id == outputs.current }?.name ?? "This Mac"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            MonoWordButton(title: "← Back", action: back)
+                .padding(.bottom, Theme.Space.xs)
+            Group {
+                MonoRow(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) }
+                    .background(ScreenAnchorView(anchor: speakerAnchor))
+                    .rise(0, shown: arrived)
+                MonoRow(title: "Settings") { SettingsWindow.show(player: player) }
+                    .rise(1, shown: arrived)
+                MonoRow(title: "The old window") {
+                    oneScreen = false
+                    back()
+                }
+                .rise(2, shown: arrived)
+            }
+            Rectangle().frame(height: Theme.Mono.rule)
+            Spacer()
+        }
+        .task { arrived = true }
+    }
+}

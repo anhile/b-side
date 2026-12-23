@@ -128,6 +128,23 @@ What is left, none of it tried yet:
 5. **The field**, on the existing search and vibe code.
 6. **Remove** the pages and what only they used.
 
+### Steps 2 and 3 result (2026-12-23)
+
+DESIGN.md has the look ("One screen"). Built next to the pages, behind
+Settings, General, "One screen (preview)" (`-oneScreen YES`): Launch,
+Playing and More, with the dithered, moving cover and the small motion.
+Play turns the guess into songs as a vibe does (the first five artists
+are searched) and plays one of their radios.
+
+Checked: snapshots of every screen in both themes (`one-*.png`), and a
+muted run where the guess for a Wednesday evening found 8 songs of 4
+artists and played. Not checked by eye on a screen: the motion itself,
+the pointer bringing the controls, the AirPlay list from More.
+
+Not in it yet: Tune, the field (so no playlists or search), lyrics, Up
+next, the name and reason from a model, Welcome and sign-in in the new
+look, the menu bar and the widget.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

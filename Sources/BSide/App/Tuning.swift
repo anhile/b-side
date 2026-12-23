@@ -42,6 +42,28 @@ enum Tuning {
     static let newPlaylistRetrySeconds: Double = 15
     static let newPlaylistWaitSeconds: Double = 300
     /// How long the vibe maker waits for a sleeping player page to load.
+    // The dithered cover (DESIGN.md, One screen, The cover).
+    /// The picture is this many dots a side, whatever its size on screen.
+    static let coverDots = 164
+    static let coverContrast: Float = 1.25
+    static let coverFrameSeconds: Double = 1.0 / 30
+    /// It breathes: lighter and darker by this much (of 255), this slowly.
+    static let coverBreath: Float = 6
+    static let coverBreathSeconds: Double = 16.3
+    /// Now and then a band of rows slides aside by a dot or two and back.
+    static let coverBandEverySeconds: Double = 5.5
+    static let coverBandSeconds: Double = 1.6
+    static let coverBandRows = 10...32
+    static let coverBandShift: Float = 2.5
+    /// A new cover comes out of the dark in this time.
+    static let coverRevealSeconds: Double = 0.7
+    /// On a beat, when B-Side can hear one (not built yet): the lift of an
+    /// ordinary and of every fourth beat, and how fast it rises and fades.
+    static let coverBeatLift: Float = 11
+    static let coverStrongBeatLift: Float = 20
+    static let coverBeatAttack: Double = 9
+    static let coverBeatDecay: Double = 2.6
+
     // Listening memory and the guess made from it.
     /// The page reports every few seconds; a longer gap is not listening.
     static let playReportGapSeconds: Double = 15
@@ -58,6 +80,8 @@ enum Tuning {
     static let guessEnoughListens = 20
     static let guessHalfLifeDays: Double = 30
     static let guessArtists = 8
+    /// Of them, how many are searched when the guess is played: each takes a moment.
+    static let guessArtistsSearched = 5
     /// Next within this many seconds says "not this".
     static let passedOverSeconds: Double = 30
     static let passedOverPenaltyMinutes: Double = 1

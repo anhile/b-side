@@ -104,6 +104,8 @@ exist only as arguments:
 | `-scratch YES` | Settings, vibes and the last session come from a throwaway domain, so a test run leaves yours alone (the Google session is shared either way) |
 | `-freshStart YES` | A first launch: scratch settings and a Google session that lives only in memory, so the run starts signed out and leaves the real session alone. Scratch and fresh runs share one domain (`com.anhile.bside.snapshot`): run them one after another, not side by side |
 | `-airPlayTest 12` | Opens the list of AirPlay speakers that many seconds after the page is ready, and writes the app's windows to the event log |
+| `-oneScreen YES` | The one-screen look, also in a `-scratch` run |
+| `-playGuess YES` | Plays what the listening memory says fits now, once the page is ready |
 | `-guessTest YES` | Writes to the event log what the listening memory would put on at each part of a weekday and of a weekend day. With `-scratch`, the memory is a copy made from the event log |
 | `-memoryTest YES` | With `-scratch` only: a made-up hour of listening goes through the memory; the event log shows what was kept |
 | `-browseTest FEmusic_history,FEmusic_home` | Asks YouTube Music for these pages once the player page is ready; the event log says how much each holds and names its shelves |

@@ -21,6 +21,10 @@ struct PlayerWindow: View {
     /// Not hidden, minimised or covered by other windows.
     @State private var windowVisible = true
     @Environment(\.openWindow) private var openWindow
+    /// The one-screen look, while it is being built: Settings, General.
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreenOn = false
+    @Environment(\.previewOne) private var previewOne
+    private var oneScreen: Bool { oneScreenOn || previewOne != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,19 +40,19 @@ struct PlayerWindow: View {
                         .id(navigation.page)
                         .transition(.opacity)
                         .padding(.leading, Theme.Size.trafficLights)
-                        .opacity(player.coversPages ? 0 : 1)
+                        .opacity(player.coversPages || oneScreen ? 0 : 1)
                         .allowsHitTesting(false) // the bar under it moves the window
                         .animation(.easeOut(duration: Theme.Motion.page), value: navigation.page)
                 }
                 .overlay(alignment: .trailing) {
                     PageTabs(page: $navigation.page)
                         .padding(.trailing, Theme.Space.xs)
-                        .opacity(player.coversPages ? 0 : 1)
-                        .allowsHitTesting(!player.coversPages)
+                        .opacity(player.coversPages || oneScreen ? 0 : 1)
+                        .allowsHitTesting(!player.coversPages && !oneScreen)
                 }
                 .frame(height: barHeight)
                 // Playlists and Explore put their own bar right under it.
-                .barGlass(joined: Page.withBar.contains(navigation.page) ? .bottom : [], hidden: player.coversPages)
+                .barGlass(joined: Page.withBar.contains(navigation.page) ? .bottom : [], hidden: player.coversPages || oneScreen)
                 // Over the pages, so a tab's tooltip is not under a Vibe tile.
                 .zIndex(1)
             ZStack {
@@ -57,6 +61,9 @@ struct PlayerWindow: View {
                         .transition(.opacity)
                 } else if player.showsSignIn {
                     SignInScreen()
+                        .transition(.opacity)
+                } else if oneScreen {
+                    OneScreen(windowVisible: windowVisible)
                         .transition(.opacity)
                 } else {
                     pages
@@ -97,7 +104,7 @@ struct PlayerWindow: View {
             if player.showsSignIn { SignInScreen.wash.transition(.opacity) }
         }
         .animation(.easeInOut(duration: Theme.Motion.page), value: player.showsSignIn)
-        .background(Theme.Colors.bg)
+        .background(oneScreen && !player.coversPages ? Theme.Mono.paper : Theme.Colors.bg)
         .coordinateSpace(name: "window")
         .onPreferenceChange(TintBottomKey.self) { tintBottom = $0; Self.lastTintBottom = $0 / Theme.scale }
         .ignoresSafeArea(edges: .top)
@@ -113,6 +120,8 @@ struct PlayerWindow: View {
         }
         .task {
             guard !Settings.isSnapshot else { return }
+            // As a launch argument it also reaches a scratch run's settings.
+            if UserDefaults.standard.bool(forKey: Keys.oneScreen) { oneScreenOn = true }
             player.start()
             StatusMenu.shared.install(player: player) {
                 if !MainWindow.show() { openWindow(id: "main") }
@@ -213,7 +222,7 @@ struct PlayerWindow: View {
     /// Nothing under Welcome and the sign-in screen: they speak for the
     /// player themselves.
     private var showsFooter: Bool {
-        guard !player.coversPages else { return false }
+        guard !player.coversPages, !oneScreen else { return false }
         return player.problem != nil || ((player.hasTrack || player.isLoading) && navigation.page != .nowPlaying)
     }
 

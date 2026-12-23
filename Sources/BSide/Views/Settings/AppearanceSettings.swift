@@ -6,6 +6,7 @@ import SwiftUI
 struct AppearanceSection: View {
     @AppStorage(Keys.theme) private var theme = ThemeMode.system.rawValue
     @AppStorage(Keys.uiScale, store: Settings.defaults) private var scale = 0.0
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = false
 
     private var themeMode: Binding<ThemeMode> {
         Binding {
@@ -40,10 +41,13 @@ struct AppearanceSection: View {
                 SettingLabel(title: "Text and buttons", symbol: "textformat.size", colour: 3)
             }
             .pickerStyle(.segmented)
+            Toggle(isOn: $oneScreen) {
+                SettingLabel(title: "One screen (preview)", symbol: "rectangle.portrait", colour: 5)
+            }
         } header: {
             Text("Appearance")
         } footer: {
-            Text("Automatic follows the system. Medium and Large are 15% and 30% bigger; the window itself drags to any size.")
+            Text("Automatic follows the system. Medium and Large are 15% and 30% bigger; the window itself drags to any size. One screen is the new black and white look, still being built: no playlists or search in it yet.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

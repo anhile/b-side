@@ -26,6 +26,68 @@ them, and nothing slides sideways.
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM
 
+## One screen (in progress since 2026-12-23)
+
+The owner asked for a change at the root: the fewest functions, the least
+time from launch to fitting music, and a look of its own. The plan and what
+is built are in [docs/plans/one-screen.md](docs/plans/one-screen.md). The
+new look lives next to the pages (Settings, General, "One screen
+(preview)") until it can do what they do; then the pages go, and the rest
+of this file is rewritten around it. Where this section and a later one
+disagree about the one-screen look, this section holds.
+
+**Character.** Binary. Ink on paper and nothing between: no greys, no
+glass, no shadow, no colour, not even the cover's. Dark theme: white on
+black; light theme: black on white. Emphasis comes from size, weight and
+inversion (a pressed row turns ink).
+
+**Type** (`Theme.Mono`). SF Pro heavy for what B-Side says (the statement
+54, a track's title 24), SF Pro for a sentence (15), SF Mono medium in
+capitals for small labels, times and the words that are buttons (11.5).
+Tight tracking on the heavy sizes, wide on the capitals.
+
+**The screens.**
+- **Launch.** The day and the time; the statement ("Wednesday evening.")
+  with why under it (three artists, and how sure: "Your usual at this
+  hour."); one Play disc; under a rule, other ways to start (Continue the
+  last track, Liked Music).
+- **Playing.** At rest only the cover, the title, the artist and the
+  progress line. The pointer over the window brings the words Like, Pause
+  and Next at the bottom, and Now and More at the top; they stay while
+  paused, and leave a moment after the pointer. Their room is kept, so
+  nothing moves when they come.
+- **More.** One plain list, a rule between rows: a name on the left, what
+  it is set to (or an arrow) on the right. Everything that is not the
+  music lives here, and each row will also be found by typing in the field.
+- **Tune** and **the field** are not built yet.
+
+**The cover** (`DitheredCover`). The picture is reduced to 164 by 164 dots,
+black or white, by Atkinson dithering, and shown with hard edges at any
+size. It is never quite still, so it reads as part of the player and not
+as a picture:
+- it breathes: 6 of 255 lighter and darker, over 16 seconds;
+- every 5.5 seconds a band of 10 to 32 rows slides aside by two dots and
+  back, over 1.6 seconds;
+- a new cover comes out of the dark in 0.7 seconds;
+- when B-Side can hear the beat (not built), each beat lifts it by 11, every
+  fourth by 20, rising in a ninth of a beat and fading slowly.
+It stands still while nothing plays, in a hidden window, and with Reduce
+Motion. The numbers are in `Tuning`.
+
+**Small motion.** Each is short and quiet; none delays a click; with
+Reduce Motion they are fades or nothing.
+- Launch: the lines rise 10 points and fade in, one 0.07 s after another.
+- Play: grows by 4% under the pointer, dips by 6% when pressed and springs
+  back; while the music is being found, three dots run in place of the
+  triangle.
+- A word button: a rule draws itself under it from the left under the
+  pointer; it dips when pressed.
+- A row: its arrow or value moves 4 points right under the pointer; pressed,
+  the row inverts and its text steps in.
+- Playing: the controls fade in and rise 4 points; a new title fades over
+  the old one.
+- Screens change by a fade, as everywhere in B-Side. Nothing slides sideways.
+
 ## Positioning
 
 B-Side is a native macOS music player, not a web page in a frame. It is small,

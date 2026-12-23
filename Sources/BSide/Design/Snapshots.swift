@@ -285,6 +285,26 @@ enum Snapshots {
 
     /// The like button: at rest, then a like's burst at three points of its
     /// way, its tooltip open; below, the strip's, with the tooltip above.
+    /// The one-screen look: launch, playing at rest and under the pointer,
+    /// and More, each in both themes.
+    private static func renderOne(into folder: URL) async {
+        let guess = Guess(part: .evening, weekend: false, artists: ["The Low Hours", "Marigold", "Vela", "June Avenue"],
+                          listens: 120, basis: "exact")
+        var paused = track; paused.isPlaying = false
+        for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+            await renderPage(.nowPlaying, player: .fixture(), name: "one-launch-\(suffix)", appearance: appearance,
+                             into: folder, one: .launch(guess), size: Theme.Size.windowStart)
+            await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-rest-\(suffix)", appearance: appearance,
+                             into: folder, one: .rest, size: Theme.Size.windowStart)
+            await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-hover-\(suffix)", appearance: appearance,
+                             into: folder, one: .hover, size: Theme.Size.windowStart)
+            await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-more-\(suffix)", appearance: appearance,
+                             into: folder, one: .more, size: Theme.Size.windowStart)
+        }
+        await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-hover-least", appearance: .darkAqua,
+                         into: folder, one: .hover)
+    }
+
     private static func renderLike(into folder: URL) async {
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             let frames: [(Bool, Double?)] = [(false, nil), (true, 0.2), (true, 0.45), (true, 0.75)]
@@ -317,6 +337,7 @@ enum Snapshots {
 
     static func render(into folder: URL) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        await renderOne(into: folder)
         await renderLike(into: folder)
         await renderSignIn(into: folder)
         await renderWidgets(into: folder)
@@ -493,7 +514,7 @@ enum Snapshots {
     private static func renderPage(_ page: Page, player: PlayerController, name: String,
                                    appearance: NSAppearance.Name, into folder: URL,
                                    reduceTransparency: Bool = false, artworkHover: Bool = false, progressHover: CGFloat? = nil,
-                                   showsLyrics: Bool = false, showsQueue: Bool = false,
+                                   showsLyrics: Bool = false, showsQueue: Bool = false, one: OnePreview? = nil,
                                    explorePath: [ExploreRoute] = [], size: CGSize = Theme.Size.window) async {
         if let only = UserDefaults.standard.string(forKey: Keys.snapshotOnly), !name.contains(only) { return }
         let navigation = Navigation()
@@ -514,6 +535,7 @@ enum Snapshots {
             .environment(\.previewReduceTransparency, reduceTransparency)
             .environment(\.previewArtworkHover, artworkHover)
             .environment(\.previewProgressHover, progressHover)
+            .environment(\.previewOne, one)
             .environment(\.previewShimmerPhase, 0.5))
         hosting.sizingOptions = []
         hosting.frame = NSRect(origin: .zero, size: size)
