@@ -42,6 +42,7 @@ list is in
 | WebKit's data store for B-Side | Your Google session (cookies, site data), as a browser keeps it. Sign Out in Settings, Account removes it |
 | Preferences (`com.anhile.bside`) | Settings, your Vibe tiles with the words they were made from, the last track and where it stopped, the random server ID, when updates were last checked |
 | `~/Library/Application Support/B-Side/events.log` | A diagnostic log: track changes, play and pause, errors, what a new vibe was read as, memory once a minute. No account name, no search queries. It is never sent anywhere |
+| `~/Library/Application Support/B-Side/plays.jsonl` | What you listened to: each track, its artist, when, for how many seconds, how it ended (played out, passed over) and whether it was liked. B-Side uses it to tell what fits the hour. It is never sent anywhere; delete the file to forget it |
 
 To remove everything: sign out in Settings, quit B-Side, then delete the
 app, `~/Library/Application Support/B-Side` and

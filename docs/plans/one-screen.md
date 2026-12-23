@@ -61,6 +61,35 @@ So B-Side keeps its own memory, on the Mac only:
 Not known until tried: how good the guesses are. The first step measures
 that on the owner's own log before any screen is built.
 
+### Step 1 result (2026-12-23)
+
+Built: `ListeningMemory` (plays.jsonl: track, artist, when, seconds that
+really sounded, how it ended, liked, what it played from) and `Guess`
+(the artists that carried this part of such days; a listen counts by its
+minutes, halves in weight every 30 days, a track passed over in its first
+30 seconds counts against its artist).
+
+The first run takes the old event log in: 740 listens of 30 seconds to 15
+minutes, the first spike's test day left out. On the owner's log
+(`-guessTest`):
+
+| When | Listens | The guess |
+|---|---|---|
+| Weekday, day | 271 | Oxxxymiron, Thom Yorke, RÜFÜS DU SOL, Everlast, Eminem, Noisia |
+| Weekday, evening | 168 | Liquicity, Maduk, Ruby Haunt, Loqiemean, Crazy Town |
+| Weekend, day | 41 | Hooverphonic, SIAMES, Хаски, Kavinsky, Монеточка |
+| Weekend, evening | 130 | Хаски, Tame Impala, ATL, Noize MC, Bonobo |
+| Weekend, night | 103 | Хаски, ATL, Anacondaz, Boulevard Depo, Róisín Murphy |
+| Mornings | under 30 | Too few: the guess falls back to everything listened to |
+
+The parts of the day differ, so the hour does say something. Limits:
+- Some of today's test runs are in it (Ruby Haunt, Fatboy Slim in the
+  weekday evening); they fade as real listening is added.
+- The counting was tried on a made-up hour (`-memoryTest`), not yet on a
+  real evening of listening.
+- A guess is a list of artists; the name ("Calm evening"), the reason
+  and the queue made from it are the next steps.
+
 ## 4. Steps
 
 1. **Memory.** Record plays as above. Try the guess on the existing log:

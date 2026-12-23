@@ -42,6 +42,26 @@ enum Tuning {
     static let newPlaylistRetrySeconds: Double = 15
     static let newPlaylistWaitSeconds: Double = 300
     /// How long the vibe maker waits for a sleeping player page to load.
+    // Listening memory and the guess made from it.
+    /// The page reports every few seconds; a longer gap is not listening.
+    static let playReportGapSeconds: Double = 15
+    /// A track this close to its end when the next starts played out.
+    static let playedOutSlackSeconds: Double = 10
+    /// Listens taken from the old event log: shorter are mostly test runs,
+    /// longer a Mac left asleep.
+    static let importedPlaySeconds: ClosedRange<Double> = 30...900
+    /// Before this the log holds only the first spike's test runs (1 October 2026, UTC).
+    static let importedSince = Date(timeIntervalSince1970: 1_790_812_800)
+    /// The track the early test runs started with.
+    static let testTrackID = "dQw4w9WgXcQ"
+    /// Fewer listens than this at such an hour, and the guess looks wider.
+    static let guessEnoughListens = 20
+    static let guessHalfLifeDays: Double = 30
+    static let guessArtists = 8
+    /// Next within this many seconds says "not this".
+    static let passedOverSeconds: Double = 30
+    static let passedOverPenaltyMinutes: Double = 1
+    static let likedWeight: Double = 1.5
     static let pageWaitSeconds: Double = 20
     /// Google sign-in tends to reject embedded web views ("This browser or app
     /// may not be secure"). Presenting as Safari avoids that. Set to nil to use

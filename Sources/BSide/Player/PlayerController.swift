@@ -318,7 +318,24 @@ final class PlayerController: NSObject {
         nowPlaying.onCommand = { [weak self] in self?.receive($0, via: "system") }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.saveSession() }
+            MainActor.assumeIsolated {
+                self?.saveSession()
+                ListeningMemory.shared.close()
+            }
+        }
+        ListeningMemory.importEventLog()
+        if Settings.bool(Keys.memoryTest) { ListeningMemory.selfTest() }
+        if Settings.bool(Keys.guessTest) {
+            let plays = ListeningMemory.all()
+            let calendar = Calendar.current
+            // A Wednesday and a Saturday, at 3, 9, 14 and 20 o'clock.
+            for day in [23, 26] {
+                for hour in [3, 9, 14, 20] {
+                    guard let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)) else { continue }
+                    let guess = Guess.make(at: date, from: plays)
+                    EventLog.write("guess\t\(guess.weekend ? "weekend" : "weekday") \(guess.part.rawValue), \(guess.listens) listens (\(guess.basis)): \(guess.artists.joined(separator: ", "))")
+                }
+            }
         }
         MainWindow.onShow = { [weak self] in self?.wake() }
         applyNowPlayingSetting()
@@ -745,6 +762,7 @@ final class PlayerController: NSObject {
     /// On a track that waits for Play: its list is loaded, skipping to the
     /// track after (or before) it.
     func next() {
+        ListeningMemory.shared.nextAsked()
         if unloaded != nil { skipAfterLoad = 1; play() } else { bridge.call("next") }
     }
 
@@ -1651,6 +1669,7 @@ final class PlayerController: NSObject {
         }
         let old = state
         state = new
+        ListeningMemory.shared.update(new, from: label(of: source)?.name ?? "")
         if !new.videoID.isEmpty { isLoading = false }
         clock = clock.following(new, at: Date(), sameTrack: new.videoID == old.videoID)
         nowPlaying.update(new)
