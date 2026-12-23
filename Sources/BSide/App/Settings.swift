@@ -44,6 +44,7 @@ enum Keys {
     static let signIn = "signIn"                 // debug: open the sign-in panel once the page is ready
     static let signOutTest = "signOutTest"       // debug, with freshStart only: sign out once the page is ready
     static let airPlayTest = "airPlayTest"       // debug: open the list of AirPlay speakers this many seconds after the page is ready, and log the windows
+    static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold
     static let searchTest = "searchTest"         // debug: search these words, all kinds, once the page is ready, and log it
     static let freshStart = "freshStart"         // debug: a first launch: scratch settings and a web store with no cookies
     static let updateFeed = "updateFeed"         // debug: read this appcast once at launch, show nothing, and log what it offers

@@ -104,6 +104,7 @@ exist only as arguments:
 | `-scratch YES` | Settings, vibes and the last session come from a throwaway domain, so a test run leaves yours alone (the Google session is shared either way) |
 | `-freshStart YES` | A first launch: scratch settings and a Google session that lives only in memory, so the run starts signed out and leaves the real session alone. Scratch and fresh runs share one domain (`com.anhile.bside.snapshot`): run them one after another, not side by side |
 | `-airPlayTest 12` | Opens the list of AirPlay speakers that many seconds after the page is ready, and writes the app's windows to the event log |
+| `-browseTest FEmusic_history,FEmusic_home` | Asks YouTube Music for these pages once the player page is ready; the event log says how much each holds and names its shelves |
 | `-searchTest <words>` | Searches the words, all kinds, once the page is ready; the event log says how many of each kind came back |
 | `-signOutTest YES` | With `-freshStart` only (never the real session): signs out once the page is ready, to follow the sign-out in the event log |
 | `-signIn YES` | Opens the sign-in panel once the page is ready, when signed out; with `-captureTo` the panel is written too (`tNNN-signin.png`) |

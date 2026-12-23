@@ -1030,6 +1030,17 @@
       if (player) player.setVolume(volume);
     },
     airPlay() { showAirPlay(); },
+    // Debug: what a browse page holds, as counts and shelf titles.
+    async probe(id) {
+      const text = await api(BROWSE_ENDPOINT, { browseId: id });
+      const count = function (key) { return text.split('"' + key + '"').length - 1; };
+      const titles = [];
+      const pattern = /"(?:musicShelfRenderer|musicCarouselShelfBasicHeaderRenderer)":\{"title":\{"runs":\[\{"text":"([^"]+)"/g;
+      for (let found; (found = pattern.exec(text)) && titles.length < 30;) titles.push(found[1]);
+      return id + ': ' + Math.round(text.length / 1024) + ' KB, ' + count('musicResponsiveListItemRenderer') + ' rows, '
+        + count('musicTwoRowItemRenderer') + ' tiles, ' + count('videoId') + ' video IDs, continuation '
+        + (text.indexOf('ontinuationData') !== -1) + ', shelves: ' + titles.join(' | ');
+    },
     repeat(mode) {
       repeat = ['off', 'all', 'one'].indexOf(mode) !== -1 ? mode : 'off';
       report();

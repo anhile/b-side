@@ -1736,6 +1736,14 @@ final class PlayerController: NSObject {
                     }
                 }
             }
+            if let pages = Settings.defaults.string(forKey: Keys.browseTest) {
+                Task {
+                    for id in pages.split(separator: ",") {
+                        let answer = try? await bridge.value("probe", [String(id)])
+                        EventLog.write("probe\t\(answer as? String ?? "\(id): failed")")
+                    }
+                }
+            }
             if let words = Settings.defaults.string(forKey: Keys.searchTest) { search(words, kind: .all) }
             if Settings.bool(Keys.signIn), !signingIn, account == .signedOut { showSignIn() }
             // Never with the real session: only a first launch's store in memory.
