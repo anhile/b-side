@@ -233,6 +233,38 @@ Not tried by Claude: clicking through the Settings tab and the sheet.
 - **The app's default address** is that domain. The switch in Settings
   stays off by default.
 
+## 5e. The move to Cloudflare (2026-12-23)
+
+The Vercel team was blocked on 2026-11-16 over an unpaid invoice, and the
+server with it. Sections 3 to 5d describe the Vercel version; what
+changed:
+- **Host:** Cloudflare Pages with Functions, on the free plan. Pages and
+  not a Worker, because a Worker's own domain needs all of anhile.com's
+  DNS on Cloudflare.
+- **Storage:** D1 instead of Upstash Redis. The counters start from zero.
+- **Model:** Claude Haiku 5.5, asked at Anthropic directly, at GPT-6 Luna's
+  price. There is no fallback model; when it fails, the app reads the words
+  on the Mac. Cloudflare's own free models took 4 to 37 seconds and often
+  missed the schema.
+- **The monthly budget** is counted by the server, with the spend limit of
+  the key's workspace behind it.
+- **The API** is the same, so the app needs no release.
+
+Measured with the real model on the 15 prompts of 5a
+([answers](../../server/results/compare-2026-12-23.md)):
+
+| Effort | Median time | Slowest | Cost per vibe |
+|---|---|---|---|
+| low | 1.5 s | 1.8 s | $0.00017 |
+| medium | 1.6 s | 5.8 s | $0.00023 |
+
+Decision: **low**. The choices are about as good, and the times are steadier.
+YouTube Music refused the script's searches that day (HTTP 403), so the
+artists of this run are not checked. In an earlier trial of the same prompts,
+asked all at once, search confirmed 91 of Haiku's 92 artists. Apple's model
+on macOS 27.2, on the same prompts: 71 of 75 confirmed, but none of its
+answers to the five Russian prompts named a fitting Russian artist.
+
 ## 6. What stays out
 
 - Accounts, payments, keys in the app.

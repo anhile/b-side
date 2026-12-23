@@ -1,0 +1,4 @@
+# Copy to .dev.vars (never committed) for `npm run dev` and `npm run
+# compare`. On Cloudflare the key is a secret of the Pages project; the
+# rest is in wrangler.jsonc.
+ANTHROPIC_API_KEY=
