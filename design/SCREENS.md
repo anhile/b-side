@@ -100,9 +100,9 @@ make them 15% and 30% bigger, and the window's least size with them.
   and the words on it). Small artwork in rows and the strip still fills
 - Sound Output, in the "…" menu: the Mac's outputs with the one in use
   checked; choosing one changes the system's output, as the Sound menu
-  does. Under them "AirPlay Speakers…" opens the Mac's Sound settings: a
-  HomePod is an output only once macOS has picked it there (since
-  2026-12-23). Then "Connect a Bluetooth Device…", the one place that makes
+  does. Under them "AirPlay Speakers…" opens the system's list of AirPlay
+  speakers at the "…" button; only B-Side's sound goes there, and the
+  bottom line says "AirPlay" (since 2026-12-23). Then "Connect a Bluetooth Device…", the one place that makes
   macOS ask about Bluetooth (since 2026-10-03; before, the menu opening
   asked, once the setting was on); after that, the paired speakers and
   headphones that are not connected, as "Connect <name>": the device is

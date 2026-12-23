@@ -151,6 +151,8 @@ final class PlayerController: NSObject {
     /// not the round trip.
     private var expected: (isPlaying: Bool, until: Date)?
     private static let expectationWindow: TimeInterval = 1.5
+    /// The sound goes to an AirPlay speaker picked in B-Side.
+    private(set) var isOnAirPlay = false
     /// Where the volume was before it was muted with the speaker button.
     private var volumeBeforeMute: Double = 100
     private var lastRemote: (kind: String, at: Date)?
@@ -255,6 +257,11 @@ final class PlayerController: NSObject {
         bridge.onEvent = { [weak self] in self?.handle(event: $0, detail: $1) }
         bridge.onAccount = { [weak self] in self?.handle(account: $0) }
         bridge.onLyrics = { [weak self] in self?.receive(lyrics: $0) }
+        bridge.onAirPlay = { [weak self] in self?.isOnAirPlay = $0 }
+        bridge.onAirPlayFailed = { [weak self] in
+            guard let self, self.window.alphaValue == 0 else { return }
+            self.window.orderOut(nil)
+        }
         bridge.onUpNext = { [weak self] in self?.upNext = $0 }
         bridge.onArtist = { [weak self] in self?.receive(artist: $0, page: $1) }
         bridge.onCollection = { [weak self] in self?.receive(collection: $0, page: $1) }
@@ -300,6 +307,14 @@ final class PlayerController: NSObject {
         window.delegate = self
         window.center()
 
+        // The AirPlay list has closed: its transparent host leaves the screen.
+        NotificationCenter.default.addObserver(forName: NSPopover.didCloseNotification, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.window.alphaValue == 0 else { return }
+                self.window.orderOut(nil)
+            }
+        }
         nowPlaying.onCommand = { [weak self] in self?.receive($0, via: "system") }
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                queue: .main) { [weak self] _ in
@@ -754,6 +769,44 @@ final class PlayerController: NSObject {
         } else {
             state.isPlaying ? pause() : play()
         }
+    }
+
+    /// WebKit's list of AirPlay speakers, opened at a point of the screen.
+    /// WebKit shows it in the web view's own window, which is never on the
+    /// screen; so that window is put there first, fully transparent and
+    /// deaf to clicks, with the pointer told to be at the point.
+    func showAirPlay(at point: NSPoint) {
+        guard !signingIn, hasTrack || isLoading else { return }
+        // After a launch the track is only named, not loaded, and WebKit
+        // lists speakers only for loaded media: so it starts.
+        if unloaded != nil || !pageReady { play() }
+        let size = window.frame.size
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.isExcludedFromWindowsMenu = true
+        window.collectionBehavior = [.transient, .ignoresCycle]
+        window.setFrameOrigin(NSPoint(x: point.x - size.width / 2, y: point.y - size.height / 2))
+        window.orderFrontRegardless()
+        if let event = NSEvent.mouseEvent(with: .leftMouseUp, location: window.convertPoint(fromScreen: point),
+                                          modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                          windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                          clickCount: 0, pressure: 0) {
+            webView.mouseUp(with: event)
+        }
+        Task {
+            for _ in 0..<Int(Tuning.pageWaitSeconds * 5) where !pageReady {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            bridge.call("airPlay") // waits for the track itself
+        }
+    }
+
+    /// The player's window as it is for signing in: seen, and clickable.
+    private func endAirPlayHost() {
+        window.alphaValue = 1
+        window.ignoresMouseEvents = false
+        window.isExcludedFromWindowsMenu = false
+        window.collectionBehavior = []
     }
 
     func toggleMute() {
@@ -1569,6 +1622,7 @@ final class PlayerController: NSObject {
 
     /// The player's window, shown for Google's sign-in page.
     func showWebView() {
+        endAirPlayHost()
         window.makeKeyAndOrderFront(nil)
     }
 
@@ -1670,6 +1724,18 @@ final class PlayerController: NSObject {
                 open(Playlist(id: id, title: id))
             }
             if let words = Settings.defaults.string(forKey: Keys.makeVibe) { logVibe(words) }
+            if let wait = Settings.defaults.string(forKey: Keys.airPlayTest).flatMap(Double.init) {
+                Task {
+                    try? await Task.sleep(for: .seconds(wait))
+                    guard let main = MainWindow.window else { return }
+                    showAirPlay(at: NSPoint(x: main.frame.midX, y: main.frame.midY))
+                    for _ in 0..<4 {
+                        try? await Task.sleep(for: .seconds(2))
+                        EventLog.write("airplay\twindows " + NSApp.windows.filter(\.isVisible)
+                            .map { "\(type(of: $0)) \($0.frame) alpha \($0.alphaValue)" }.joined(separator: "; "))
+                    }
+                }
+            }
             if let words = Settings.defaults.string(forKey: Keys.searchTest) { search(words, kind: .all) }
             if Settings.bool(Keys.signIn), !signingIn, account == .signedOut { showSignIn() }
             // Never with the real session: only a first launch's store in memory.

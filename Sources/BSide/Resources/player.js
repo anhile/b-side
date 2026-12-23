@@ -94,6 +94,7 @@
   const BOOT_TIMEOUT_MS = 20000;
   const MEDIA_EVENTS = ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'durationchange', 'loadedmetadata', 'emptied'];
   const STALL_LOG_MS = 1000;           // a wait for data this long is written to the log
+  const AIRPLAY_WAIT_MS = 15000;       // for a track to load before the AirPlay list can open
   const ENDED = 0, PLAYING = 1, BUFFERING = 3; // getPlayerState() values
   // --------------------------------------------------------------------------
 
@@ -150,6 +151,7 @@
   function report() {
     if (!player) return;
     const ad = adState();
+    checkAirPlay();
     const data = player.getVideoData() || {};
     announce(data.video_id);
     const state = player.getPlayerState();
@@ -946,6 +948,50 @@
     await playlists();
   }
 
+  // WebKit's own list of AirPlay speakers, for the element that plays. It
+  // opens where the pointer last was in the page (PlayerController puts it
+  // there). The player keeps one element from track to track, and the
+  // speaker with it.
+  // WebKit shows nothing for an element without media, as after a launch
+  // before the first Play; the app starts the track, and this waits for it.
+  let airPlayWait = null;
+  function showAirPlay() {
+    clearInterval(airPlayWait);
+    const started = Date.now();
+    const attempt = function () {
+      const video = player && player.querySelector('video');
+      if (video && video.webkitShowPlaybackTargetPicker && video.readyState >= 1) {
+        clearInterval(airPlayWait);
+        event('airplay', 'list asked for, source ' + (video.currentSrc || 'none').split(':')[0]
+          + ', after ' + (Date.now() - started) + ' ms');
+        video.webkitShowPlaybackTargetPicker();
+        return true;
+      }
+      if (Date.now() - started > AIRPLAY_WAIT_MS) {
+        clearInterval(airPlayWait);
+        event('airplay', 'no media to send after ' + AIRPLAY_WAIT_MS + ' ms');
+        post({ type: 'airplay', failed: true });
+      }
+      return false;
+    };
+    if (!attempt()) airPlayWait = setInterval(attempt, 200);
+  }
+
+  // Whether the sound really goes to a speaker, from the element itself.
+  // Asked with every report too: when the player changes its source for
+  // the speaker (a stream AirPlay takes, in place of the usual one), the
+  // event does not always come.
+  let onAirPlay = false;
+  function checkAirPlay() {
+    const video = player && player.querySelector('video');
+    const on = !!(video && video.webkitCurrentPlaybackTargetIsWireless);
+    if (on === onAirPlay) return;
+    onAirPlay = on;
+    event('airplay', (on ? 'on' : 'off') + ', source ' + ((video && video.currentSrc) || 'none').split(':')[0]);
+    post({ type: 'airplay', on: on });
+  }
+  document.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', checkAirPlay, true);
+
   window.__bside = {
     findSongs(query) { return findSongs(query); },
     playlistsWith(videoId) { return playlistsWith(videoId); },
@@ -983,6 +1029,7 @@
       volume = Math.max(0, Math.min(100, Number(level) || 0));
       if (player) player.setVolume(volume);
     },
+    airPlay() { showAirPlay(); },
     repeat(mode) {
       repeat = ['off', 'all', 'one'].indexOf(mode) !== -1 ? mode : 'off';
       report();

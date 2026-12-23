@@ -92,10 +92,9 @@ the menu bar and takes the key. Details:
 
 ## A HomePod is not in Sound Output
 
-macOS counts an AirPlay speaker as an output only once it is picked. In the
-"…" menu choose Sound Output, **AirPlay Speakers…**, and pick it in the Sound
-settings (or in Control Center, Sound). All of the Mac's sound then goes there,
-B-Side's with it.
+AirPlay speakers have a list of their own: in the "…" menu choose Sound
+Output, **AirPlay Speakers…**. Only B-Side's sound goes to the speaker picked
+there. To send all of the Mac's sound, pick it in Control Center, Sound.
 
 ## Ads
 
