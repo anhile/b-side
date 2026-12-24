@@ -304,6 +304,12 @@ enum Snapshots {
                 Playlist(id: "a", title: "Late Trains"), Playlist(id: "b", title: "Slow Mornings"),
                 Playlist(id: "c", title: "Run Faster"), Playlist(id: "d", title: "Kitchen Radio"),
             ]), name: "one-field-\(suffix)", appearance: appearance, into: folder, one: .field, size: Theme.Size.windowStart)
+            await renderPage(.nowPlaying, player: .fixture(state: track, search: ("north", [
+                MusicItem(id: 1, kind: .artist, browseID: "UC1", title: "North Pier", subtitle: "Artist"),
+                MusicItem(id: 2, videoID: "v2", title: "Harbour Lights", subtitle: "Song • North Pier"),
+                MusicItem(id: 3, videoID: "v3", title: "Low Tide", subtitle: "Song • North Pier"),
+                MusicItem(id: 4, kind: .album, browseID: "MPREb_4", title: "Northern Rooms", subtitle: "Album • Ada Vale • 2024"),
+            ]), searchState: .loaded), name: "one-found-\(suffix)", appearance: appearance, into: folder, one: .field, size: Theme.Size.windowStart)
             await renderPage(.nowPlaying, player: .fixture(account: .signedOut), name: "one-signin-\(suffix)", appearance: appearance,
                              into: folder, one: .rest, size: Theme.Size.windowStart)
             await renderPage(.nowPlaying, player: .fixture(account: .unknown, phase: .starting, startWait: .tooLong),

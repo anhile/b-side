@@ -60,6 +60,9 @@ enum Theme {
         static var glyph: Font { .system(size: 11 * scale, weight: .bold) }
         /// Between a symbol and its word.
         static var glyphGap: CGFloat { 6 * scale }
+        /// A key drawn as a key: a square of rule around its sign.
+        static var key: CGFloat { 18 * scale }
+        static var keyGlyph: Font { .system(size: 9.5 * scale, weight: .bold) }
         static let statementTracking: CGFloat = -1.6
         static let titleTracking: CGFloat = -0.5
         static let capTracking: CGFloat = 0.7

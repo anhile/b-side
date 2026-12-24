@@ -128,7 +128,7 @@ struct FieldScreen: View {
                     Button(action: clear) {
                         Image(systemName: "xmark")
                             .font(Theme.Mono.glyph)
-                            .padding(Theme.Space.xs)
+                            .padding([.leading, .vertical], Theme.Space.xs)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(MonoPressStyle())
@@ -139,7 +139,23 @@ struct FieldScreen: View {
             }
             .padding(.vertical, Theme.Space.xs)
             .rise(0, shown: arrived)
-            MonoCap(words.isEmpty ? "A song, an artist, a playlist, or a mood in words" : "Return plays · arrows choose")
+            Group {
+                if words.isEmpty {
+                    MonoCap("A song, an artist, a playlist, or a mood in words")
+                } else {
+                    HStack(spacing: Theme.Mono.glyphGap) {
+                        MonoKey(symbol: "return")
+                        MonoCap("Plays")
+                        MonoCap("·")
+                        MonoKey(symbol: "arrow.up")
+                        MonoKey(symbol: "arrow.down")
+                        MonoCap("Choose")
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Return plays, arrows choose")
+                }
+            }
+            .frame(height: Theme.Mono.key, alignment: .leading)
                 .padding(.bottom, Theme.Space.s)
                 .rise(1, shown: arrived)
             ScrollView {
@@ -183,7 +199,24 @@ struct FieldScreen: View {
         .task {
             arrived = true
             focused = true
+            // A snapshot of the field with words in it.
+            if preview != nil, let asked = player.lastSearch {
+                query = asked.query
+                found = player.searchResults
+            }
             player.refreshPlaylists()
         }
+    }
+}
+
+/// A key of the keyboard, drawn as one: its sign in a square of rule.
+struct MonoKey: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(Theme.Mono.keyGlyph)
+            .frame(width: Theme.Mono.key, height: Theme.Mono.key)
+            .overlay { Rectangle().strokeBorder(lineWidth: Theme.Mono.rule) }
     }
 }

@@ -190,7 +190,10 @@ struct MonoRow: View {
                     .font(Theme.Mono.row)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Spacer(minLength: Theme.Space.xs)
+                    // The name steps in under the pointer. What is at the
+                    // right edge stays: moved, the list's edge would cut it.
+                    .offset(x: hovering && !marked ? Theme.Mono.arrowNudge : 0)
+                Spacer(minLength: Theme.Space.xs + Theme.Mono.arrowNudge)
                 Group {
                     if value == "→" {
                         Image(systemName: "arrow.right").font(Theme.Mono.glyph)
@@ -198,7 +201,6 @@ struct MonoRow: View {
                         MonoCap(value)
                     }
                 }
-                .offset(x: hovering ? Theme.Mono.arrowNudge : 0)
             }
             .padding(.vertical, Theme.Mono.rowPadding)
             .padding(.horizontal, marked ? Theme.Space.xs : 0)
