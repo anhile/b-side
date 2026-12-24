@@ -60,6 +60,11 @@ enum Theme {
         static var glyph: Font { .system(size: 11 * scale, weight: .bold) }
         /// Between a symbol and its word.
         static var glyphGap: CGFloat { 6 * scale }
+        /// The symbols under the track: the three in the middle, and the rest.
+        static var transport: Font { .system(size: 17 * scale, weight: .bold) }
+        static var icon: Font { .system(size: 13 * scale, weight: .bold) }
+        static var iconTarget: CGFloat { 28 * scale }
+        static let iconHover: Double = 1.12
         /// A key drawn as a key: a square of rule around its sign.
         static var key: CGFloat { 18 * scale }
         static var keyGlyph: Font { .system(size: 9.5 * scale, weight: .bold) }

@@ -10,6 +10,9 @@ struct OneScreen: View {
     let windowVisible: Bool
 
     @State private var panel: OnePanel?
+    /// Lyrics and Up next open from More and from under the track; Back
+    /// returns to where they were opened.
+    @State private var fromMore = false
 
     private enum Shown: Equatable { case launch, playing, panel(OnePanel) }
 
@@ -35,10 +38,16 @@ struct OneScreen: View {
                 LaunchScreen()
                     .transition(.opacity)
             case .playing:
-                PlayingScreen(moving: windowVisible)
-                    .transition(.opacity)
+                PlayingScreen(moving: windowVisible) {
+                    fromMore = false
+                    panel = $0
+                }
+                .transition(.opacity)
             case .panel(.more):
-                MoreScreen(back: { panel = nil }, open: { panel = $0 })
+                MoreScreen(back: { panel = nil }, open: {
+                    fromMore = true
+                    panel = $0
+                })
                     .transition(.opacity)
             case .panel(.field):
                 FieldScreen(back: { panel = nil }, showMore: { panel = .more })
@@ -47,13 +56,13 @@ struct OneScreen: View {
                 TuneScreen(back: { panel = .more }, done: { panel = nil })
                     .transition(.opacity)
             case .panel(.lyrics):
-                OneLyricsScreen(back: { panel = .more })
+                OneLyricsScreen(back: { panel = fromMore ? .more : nil })
                     .transition(.opacity)
             case .panel(.playlists):
                 OnePlaylistsScreen(back: { panel = .more })
                     .transition(.opacity)
             case .panel(.queue):
-                OneQueueScreen(back: { panel = .more }, done: { panel = nil })
+                OneQueueScreen(back: { panel = fromMore ? .more : nil }, done: { panel = nil })
                     .transition(.opacity)
             }
         }
@@ -165,6 +174,37 @@ struct MonoWordButton: View {
         Image(systemName: name)
             .font(Theme.Mono.glyph)
             .contentTransition(.symbolEffect(.replace))
+    }
+}
+
+/// A symbol that is a button: the row under the track. It grows a little
+/// under the pointer and dips when pressed; `large` is for the three that
+/// move through the music.
+struct MonoIconButton: View {
+    let symbol: String
+    let label: String
+    var large = false
+    let action: () -> Void
+
+    @State private var hovering = false
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(large ? Theme.Mono.transport : Theme.Mono.icon)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: Theme.Mono.iconTarget, height: Theme.Mono.iconTarget)
+                .scaleEffect(hovering && enabled && !reduceMotion ? Theme.Mono.iconHover : 1)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MonoPressStyle())
+        .onHover { hovering = $0 }
+        .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: hovering)
+        .pointingHand()
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 
@@ -372,10 +412,13 @@ struct PlayingScreen: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.previewOne) private var preview
     let moving: Bool
+    /// Lyrics or Up next, straight from the row under the track.
+    var open: (OnePanel) -> Void = { _ in }
 
     @State private var hovering = false
     @State private var lingering = false
     @State private var scrub: Double?
+    @State private var speakerAnchor = ScreenAnchor()
     @State private var wordsHeight: CGFloat = 0
     @State private var controlsHeight: CGFloat = 0
 
@@ -453,19 +496,31 @@ struct PlayingScreen: View {
             Spacer(minLength: Theme.Space.s)
             VStack(spacing: 0) {
             progress
-            HStack {
-                MonoWordButton(title: player.state.isLiked ? "Liked" : "Like", symbol: player.state.isLiked ? "heart.fill" : "heart") {
+            // Like on the left; the three that move through the music in
+            // the middle; on the right, what is asked for most from More.
+            HStack(spacing: Theme.Space.s) {
+                MonoIconButton(symbol: player.state.isLiked ? "heart.fill" : "heart", label: player.state.isLiked ? "Liked" : "Like") {
                     player.toggleLike()
                 }
-                    .disabled(player.state.isAd)
+                .disabled(player.state.isAd)
                 Spacer()
-                // Paused, Play is the disc on the cover.
-                MonoWordButton(title: "Pause", symbol: "pause.fill") { player.togglePlayPause() }
-                    .opacity(isPlaying ? 1 : 0)
-                    .allowsHitTesting(isPlaying)
-                Spacer()
-                MonoWordButton(title: "Next", symbol: "arrow.right", symbolAfter: true) { player.next() }
-                    .disabled(!player.state.hasNext)
+                MonoIconButton(symbol: "quote.bubble", label: "Lyrics") { open(.lyrics) }
+                MonoIconButton(symbol: "list.bullet", label: "Up next") { open(.queue) }
+                MonoIconButton(symbol: "airplayaudio", label: "Speaker") { speakerAnchor.center.map(player.showAirPlay) }
+                    .background(ScreenAnchorView(anchor: speakerAnchor))
+            }
+            // The outer symbols stand on the margins, not half a target inside them.
+            .padding(.horizontal, -Theme.Mono.glyphGap)
+            .overlay {
+                HStack(spacing: Theme.Space.m) {
+                    MonoIconButton(symbol: "backward.fill", label: "Previous", large: true) { player.previous() }
+                        .disabled(!player.state.hasPrevious)
+                    MonoIconButton(symbol: isPlaying ? "pause.fill" : "play.fill", label: isPlaying ? "Pause" : "Play", large: true) {
+                        player.togglePlayPause()
+                    }
+                    MonoIconButton(symbol: "forward.fill", label: "Next", large: true) { player.next() }
+                        .disabled(!player.state.hasNext)
+                }
             }
             .padding(.top, Theme.Space.xs)
             .opacity(controlsShown ? 1 : 0)

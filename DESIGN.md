@@ -95,6 +95,11 @@ Tight tracking on the heavy sizes, wide on the capitals.
   happens to be named so.
 - **More** takes the same keys: the arrows mark a row, Return opens it,
   Esc goes back. No row is marked until an arrow is pressed.
+- **Under the track**, with the pointer over the window or the music
+  paused: Like at the left margin; Previous, Play or Pause and Next
+  together in the middle, a size larger; Lyrics, Up next and Speaker at
+  the right margin. Symbols alone, each named by its tooltip. Lyrics and
+  Up next opened here go back here, not to More.
 - **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
   capitals' size, bold, so their strokes weigh what the letters' do.
   Never a text character (♥, →, ❚❚): each comes from another font.
