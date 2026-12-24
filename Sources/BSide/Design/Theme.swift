@@ -69,6 +69,7 @@ enum Theme {
         static let statementLeading: CGFloat = -6
         /// The statement may shrink to this to fit a long day's name.
         static let statementShrink: CGFloat = 0.6
+        static let titleShrink: CGFloat = 0.75
 
         static var margin: CGFloat { 22 * scale }
         static var play: CGFloat { 124 * scale }

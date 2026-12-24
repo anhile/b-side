@@ -418,7 +418,12 @@ struct PlayingScreen: View {
             Text(title)
                 .font(Theme.Mono.title)
                 .tracking(Theme.Mono.titleTracking)
-                .lineLimit(2)
+                // One line, always: a second one took its height from the
+                // cover, and covers came out in different sizes. A long
+                // title is set a little smaller, then cut; the pointer shows it whole.
+                .lineLimit(1)
+                .minimumScaleFactor(Theme.Mono.titleShrink)
+                .help(title)
                 .padding(.top, Theme.Space.xxs)
                 .id(title)
                 .transition(.opacity)
