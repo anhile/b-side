@@ -89,6 +89,8 @@ Tight tracking on the heavy sizes, wide on the capitals.
   YouTube Music puts first (an artist, when the words mean one) is first. A cross at the field's end, and Esc,
   empty the field; Esc in an empty field goes back.
   The list scrolls with the mark, and starts from the top for new words.
+- **More** takes the same keys: the arrows mark a row, Return opens it,
+  Esc goes back. No row is marked until an arrow is pressed.
 - **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
   capitals' size, bold, so their strokes weigh what the letters' do.
   Never a text character (♥, →, ❚❚): each comes from another font.

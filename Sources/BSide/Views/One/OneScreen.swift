@@ -488,6 +488,8 @@ struct MoreScreen: View {
 
     @State private var arrived = false
     @State private var speakerAnchor = ScreenAnchor()
+    @State private var marked: Int?
+    @FocusState private var focused: Bool
 
     private var sleep: String {
         guard let until = player.sleepAt else { return "Off" }
@@ -503,48 +505,87 @@ struct MoreScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
                 .padding(.bottom, Theme.Space.xs)
-            ScrollView {
-                VStack(spacing: 0) {
-                    MonoRow(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) }
-                        .background(ScreenAnchorView(anchor: speakerAnchor))
-                        .rise(0, shown: arrived)
-                    MonoRow(title: "Tune") { open(.tune) }
-                        .rise(1, shown: arrived)
-                    MonoRow(title: "Lyrics") { open(.lyrics) }
-                        .rise(2, shown: arrived)
-                    MonoRow(title: "Up next") { open(.queue) }
-                        .rise(3, shown: arrived)
-                    MonoRow(title: "Add to playlist") { open(.playlists) }
-                        .rise(4, shown: arrived)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    // Each minute: the sleep timer's row counts down.
                     TimelineView(.everyMinute) { _ in
-                        MonoRow(title: "Sleep timer", value: sleep) { player.stepSleepTimer() }
-                    }
-                    .rise(4, shown: arrived)
-                    MonoRow(title: "What fits now") {
-                        player.playGuess()
-                        back()
-                    }
-                    .rise(5, shown: arrived)
-                    if let title = player.continueTitle {
-                        MonoRow(title: "Continue: \(title)") {
-                            player.continueLast()
-                            back()
+                        let items = items
+                        VStack(spacing: 0) {
+                            ForEach(Array(items.enumerated()), id: \.element.title) { index, item in
+                                MonoRow(title: item.title, value: item.value, marked: index == marked, action: item.run)
+                                    .background { if index == 0 { ScreenAnchorView(anchor: speakerAnchor) } }
+                                    .rise(index, shown: arrived)
+                                    .id(index)
+                            }
+                            Rectangle().frame(height: Theme.Mono.rule)
                         }
-                        .rise(6, shown: arrived)
                     }
-                    MonoRow(title: "Settings") { SettingsWindow.show(player: player) }
-                        .rise(6, shown: arrived)
-                    MonoRow(title: "The old window") {
-                        oneScreen = false
-                        back()
-                    }
-                    .rise(7, shown: arrived)
-                    Rectangle().frame(height: Theme.Mono.rule)
+                }
+                .scrollIndicators(.never)
+                .onChange(of: marked) {
+                    guard let marked else { return }
+                    withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }
                 }
             }
-            .scrollIndicators(.never)
+        }
+        // The arrows mark a row and Return opens it, as in the field. No
+        // row is marked until an arrow is pressed.
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) {
+            marked = min((marked ?? -1) + 1, items.count - 1)
+            return .handled
+        }
+        .onKeyPress(.upArrow) {
+            marked = max((marked ?? items.count) - 1, 0)
+            return .handled
+        }
+        .onKeyPress(.return) {
+            let items = items
+            guard let marked, items.indices.contains(marked) else { return .ignored }
+            items[marked].run()
+            return .handled
         }
         .onExitCommand(perform: back)
-        .task { arrived = true }
+        .task {
+            arrived = true
+            focused = true
+        }
+    }
+
+    private struct Item {
+        let title: String
+        var value = "→"
+        let run: () -> Void
+    }
+
+    /// The rows, top to bottom; the speaker's is first (its place on the
+    /// screen is where the list of speakers opens).
+    private var items: [Item] {
+        var items = [
+            Item(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) },
+            Item(title: "Tune") { open(.tune) },
+            Item(title: "Lyrics") { open(.lyrics) },
+            Item(title: "Up next") { open(.queue) },
+            Item(title: "Add to playlist") { open(.playlists) },
+            Item(title: "Sleep timer", value: sleep) { player.stepSleepTimer() },
+            Item(title: "What fits now") {
+                player.playGuess()
+                back()
+            },
+        ]
+        if let title = player.continueTitle {
+            items.append(Item(title: "Continue: \(title)") {
+                player.continueLast()
+                back()
+            })
+        }
+        items.append(Item(title: "Settings") { SettingsWindow.show(player: player) })
+        items.append(Item(title: "The old window") {
+            oneScreen = false
+            back()
+        })
+        return items
     }
 }
