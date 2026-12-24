@@ -1219,6 +1219,18 @@ final class PlayerController: NSObject {
         return label(of: source)
     }
 
+    /// Where the music comes from, for the small line over the title in
+    /// the one-screen look: the guess and why, a playlist, a radio.
+    var sourceLine: String {
+        guard hasTrack, !state.isAd else { return "" }
+        switch source {
+        case .mood(Guess.moodID): return guess?.cap() ?? "What fits now"
+        case .mood("words"): return "From your words"
+        case .radio(let title): return "Radio · \(title)"
+        default: return label(of: source)?.name ?? ""
+        }
+    }
+
     /// The first line while a track has no title yet: what is starting
     /// ("Liked Music"), so the line under it can say "Loading…" alone.
     var titleWhileLoading: String {

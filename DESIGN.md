@@ -58,10 +58,20 @@ Tight tracking on the heavy sizes, wide on the capitals.
   there. Play lets it go: the disc shrinks away, the line fades, the
   cover starts to move. Nothing else on the screen changes. A click
   anywhere on the cover plays or pauses.
-- **Controls.** The pointer over the window brings Like, Pause and Next
-  at the bottom and More at the top; they stay while paused (Pause gives
-  its place to the disc), and leave a moment after the pointer. Their
-  room is kept, so nothing moves when they come.
+- **The grid.** Everything hangs on one left edge and ends on one right
+  edge, the page's margin: the cover, the lines of text, the progress
+  line, the words at the bottom, and Find and More, which sit in the
+  window's bar on the traffic lights' line. The cover takes the whole
+  width; in a window too short for that it is smaller and keeps to the
+  left edge.
+- **Under the cover.** A line of capitals says where the music comes
+  from (the guess and why, a playlist, a radio); its room is kept when
+  it has nothing to say. Then the title, the artist, the progress line
+  (2, and 4 as far as the track has played), the words.
+- **Controls.** Find and More are always in the bar. The pointer over
+  the window brings Like, Pause and Next at the bottom; they stay while
+  paused (Pause gives its place to the disc), and leave a moment after
+  the pointer. Their room is kept, so nothing moves when they come.
 - **Launch.** Only when there is no track at all (nothing listened to
   yet, or the first search still runs): the day and the time, the
   statement ("Wednesday evening.") with why under it, one Play disc, and

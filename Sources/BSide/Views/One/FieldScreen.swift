@@ -3,6 +3,8 @@ import SwiftUI
 extension Notification.Name {
     /// ⌘K: the one-screen look opens its field.
     static let showField = Notification.Name("BSideShowField")
+    /// The word More in the window's bar.
+    static let showMore = Notification.Name("BSideShowMore")
 }
 
 /// The field: one line that takes a song, an artist, a playlist or a few
@@ -91,11 +93,7 @@ struct FieldScreen: View {
             HStack {
                 MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
                 Spacer()
-                if searching {
-                    MonoCap("Searching").transition(.opacity)
-                } else {
-                    MonoWordButton(title: "More", action: showMore)
-                }
+                if searching { MonoCap("Searching").transition(.opacity) }
             }
             .padding(.bottom, Theme.Space.xs)
             TextField("", text: $query)

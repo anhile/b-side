@@ -78,7 +78,7 @@ enum Theme {
         static var playGlyph: CGFloat { 44 * scale }
         static var rule: CGFloat { 1 }
         static var progress: CGFloat { 2 }
-        static var progressDone: CGFloat { 6 }
+        static var progressDone: CGFloat { 4 }
         static var rowPadding: CGFloat { 12 * scale }
         static var controlsHeight: CGFloat { 44 * scale }
 

@@ -35,7 +35,7 @@ struct OneScreen: View {
                 LaunchScreen()
                     .transition(.opacity)
             case .playing:
-                PlayingScreen(moving: windowVisible, showField: { panel = .field }, showMore: { panel = .more })
+                PlayingScreen(moving: windowVisible)
                     .transition(.opacity)
             case .panel(.more):
                 MoreScreen(back: { panel = nil }, open: { panel = $0 })
@@ -59,7 +59,8 @@ struct OneScreen: View {
         }
         .modifier(OnePage())
         .animation(.easeInOut(duration: Theme.Motion.page), value: shown)
-        .onReceive(NotificationCenter.default.publisher(for: .showField)) { _ in panel = .field }
+        .onReceive(NotificationCenter.default.publisher(for: .showField)) { _ in panel = panel == .field ? nil : .field }
+        .onReceive(NotificationCenter.default.publisher(for: .showMore)) { _ in panel = panel == .more ? nil : .more }
         .task {
             // The guess follows the hour while the window is open.
             while !Task.isCancelled {
@@ -346,8 +347,6 @@ struct PlayingScreen: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.previewOne) private var preview
     let moving: Bool
-    let showField: () -> Void
-    let showMore: () -> Void
 
     @State private var hovering = false
     @State private var lingering = false
@@ -365,9 +364,9 @@ struct PlayingScreen: View {
         return player.state.isPlaying
     }
 
-    private var waitingCap: String? {
+    private var sourceLine: String {
         if case .ready(let guess) = preview { return guess.cap() }
-        return player.isGuessReady ? player.guess?.cap() : nil
+        return player.sourceLine
     }
 
     private var title: String {
@@ -377,22 +376,7 @@ struct PlayingScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                // Why this track is here, while it waits; gone once it plays.
-                if let waitingCap {
-                    MonoCap(waitingCap).transition(.opacity)
-                }
-                Spacer()
-                HStack(spacing: Theme.Space.m) {
-                    MonoWordButton(title: "Find", action: showField)
-                        .help("Find music (⌘K)")
-                    MonoWordButton(title: "More", action: showMore)
-                }
-                .opacity(controlsShown ? 1 : 0)
-            }
-            .padding(.bottom, Theme.Space.xs)
             DitheredCover(url: player.state.artworkURL, moving: moving && player.state.isPlaying && !player.state.isBuffering)
-                .frame(maxWidth: .infinity)
                 .overlay {
                     // Paused, the one button lies on the cover.
                     if !isPlaying {
@@ -404,12 +388,20 @@ struct PlayingScreen: View {
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { player.togglePlayPause() }
+                // In a window too short for it the cover is smaller, and
+                // keeps to the left edge everything else hangs on.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
+            // Where this music comes from; its room is kept when it is empty.
+            MonoCap(sourceLine.isEmpty ? " " : sourceLine)
+                .padding(.top, Theme.Space.s)
+                .id(sourceLine)
+                .transition(.opacity)
             Text(title)
                 .font(Theme.Mono.title)
                 .tracking(Theme.Mono.titleTracking)
                 .lineLimit(2)
-                .padding(.top, Theme.Space.s)
+                .padding(.top, Theme.Space.xxs)
                 .id(title)
                 .transition(.opacity)
             Text(player.state.isAd ? player.state.title : player.state.artist)
@@ -432,14 +424,14 @@ struct PlayingScreen: View {
                 MonoWordButton(title: "Next", symbol: "arrow.right", symbolAfter: true) { player.next() }
                     .disabled(!player.state.hasNext)
             }
-            .frame(height: Theme.Mono.controlsHeight, alignment: .bottom)
+            .padding(.top, Theme.Space.xs)
             .opacity(controlsShown ? 1 : 0)
             .offset(y: controlsShown ? 0 : Theme.Space.xxs)
             .allowsHitTesting(controlsShown)
         }
         .animation(.easeOut(duration: Theme.Mono.controls), value: controlsShown)
         .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: isPlaying)
-        .animation(.easeOut(duration: Theme.Mono.controls), value: waitingCap)
+        .animation(.easeOut(duration: Theme.Mono.controls), value: sourceLine)
         .animation(.easeInOut(duration: Theme.Motion.page), value: title)
         .contentShape(Rectangle())
         .onHover { inside in

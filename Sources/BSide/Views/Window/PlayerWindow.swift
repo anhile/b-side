@@ -51,6 +51,19 @@ struct PlayerWindow: View {
                         .opacity(player.coversPages || oneScreen ? 0 : 1)
                         .allowsHitTesting(!player.coversPages && !oneScreen)
                 }
+                // One screen: the two ways to everything else, on the
+                // traffic lights' line, at the margin the page keeps.
+                .overlay(alignment: .trailing) {
+                    if oneScreen, !player.coversPages {
+                        HStack(spacing: Theme.Space.m) {
+                            MonoWordButton(title: "Find") { NotificationCenter.default.post(name: .showField, object: nil) }
+                                .help("Find music (⌘K)")
+                            MonoWordButton(title: "More") { NotificationCenter.default.post(name: .showMore, object: nil) }
+                        }
+                        .foregroundStyle(Theme.Mono.ink)
+                        .padding(.trailing, Theme.Mono.margin)
+                    }
+                }
                 .frame(height: barHeight)
                 // Playlists and Explore put their own bar right under it.
                 .barGlass(joined: Page.withBar.contains(navigation.page) ? .bottom : [], hidden: player.coversPages || oneScreen)
