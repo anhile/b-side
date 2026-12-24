@@ -84,7 +84,10 @@ Tight tracking on the heavy sizes, wide on the capitals.
 - **The field** (Find, or ⌘K). One line to type in, in the title's face,
   and rows under it as in More: own playlists, what search found, the
   actions, and "Music for “words”" last. The row Return would play is
-  inverted; the arrows move it.
+  inverted; the arrows move it. The rows of the last answer stay until
+  the next one comes, so typing does not make them come and go. The
+  artist the words mean goes first. A cross at the field's end, and Esc,
+  empty the field; Esc in an empty field goes back.
 - **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
   capitals' size, bold, so their strokes weigh what the letters' do.
   Never a text character (♥, →, ❚❚): each comes from another font.
