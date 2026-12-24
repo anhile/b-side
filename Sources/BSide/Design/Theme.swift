@@ -64,6 +64,10 @@ enum Theme {
 
         static var margin: CGFloat { 22 * scale }
         static var play: CGFloat { 124 * scale }
+        /// How small the Play disc is as it comes and goes.
+        static let playLeaves: CGFloat = 0.6
+        /// Paper around the Play disc where it lies on a cover.
+        static var playRing: CGFloat { 8 * scale }
         static var playGlyph: CGFloat { 44 * scale }
         static var rule: CGFloat { 1 }
         static var progress: CGFloat { 2 }

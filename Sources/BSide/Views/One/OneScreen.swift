@@ -9,8 +9,6 @@ struct OneScreen: View {
     /// Not hidden, minimised or covered: the cover moves only then.
     let windowVisible: Bool
 
-    /// The launch screen asked for while music plays, to pick again.
-    @State private var showsLaunch = false
     @State private var showsMore = false
 
     private enum Shown { case launch, playing, more }
@@ -18,23 +16,24 @@ struct OneScreen: View {
     private var shown: Shown {
         switch preview {
         case .launch: return .launch
-        case .rest, .hover: return .playing
+        case .rest, .hover, .ready: return .playing
         case .more: return .more
         case nil: break
         }
         if showsMore { return .more }
-        let nothing = !(player.hasTrack || player.isLoading) || player.isRestored || player.isCued
-        return showsLaunch || nothing || player.isStartingGuess ? .launch : .playing
+        // A track that waits for Play is on the playing screen already:
+        // the launch screen is only for when there is none.
+        return player.hasTrack || player.isLoading ? .playing : .launch
     }
 
     var body: some View {
         ZStack {
             switch shown {
             case .launch:
-                LaunchScreen(canGoBack: showsLaunch && player.hasTrack && !player.isRestored && !player.isCued) { showsLaunch = false }
+                LaunchScreen()
                     .transition(.opacity)
             case .playing:
-                PlayingScreen(moving: windowVisible, showLaunch: { showsLaunch = true }, showMore: { showsMore = true })
+                PlayingScreen(moving: windowVisible, showMore: { showsMore = true })
                     .transition(.opacity)
             case .more:
                 MoreScreen { showsMore = false }
@@ -47,14 +46,21 @@ struct OneScreen: View {
         .foregroundStyle(Theme.Mono.ink)
         .background(Theme.Mono.paper)
         .animation(.easeInOut(duration: Theme.Motion.page), value: shown)
-        // New music is the answer to the launch screen: it gives way.
-        .onChange(of: player.state.videoID) { showsLaunch = false }
+        .task {
+            // The guess follows the hour while the window is open.
+            while !Task.isCancelled {
+                player.prepareGuess()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
     }
 }
 
 /// What a snapshot shows of the one-screen look.
 enum OnePreview: Equatable {
     case launch(Guess)
+    /// A track that waits for Play, put there by the guess.
+    case ready(Guess)
     case rest, hover, more
 }
 
@@ -191,10 +197,6 @@ extension View {
 struct LaunchScreen: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.previewOne) private var preview
-    /// Music plays behind this screen: there is a way back to it.
-    let canGoBack: Bool
-    let back: () -> Void
-
     @State private var arrived = false
 
     private var shownGuess: Guess? {
@@ -204,12 +206,8 @@ struct LaunchScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                TimelineView(.everyMinute) { context in
-                    MonoCap(context.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
-                }
-                Spacer()
-                if canGoBack { MonoWordButton(title: "Back →", action: back) }
+            TimelineView(.everyMinute) { context in
+                MonoCap(context.date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))
             }
             .rise(0, shown: arrived)
             if let shownGuess {
@@ -237,9 +235,6 @@ struct LaunchScreen: View {
             .rise(3, shown: arrived)
             Spacer(minLength: Theme.Space.m)
             VStack(spacing: 0) {
-                if let title = player.continueTitle {
-                    MonoRow(title: "Continue: \(title)") { player.continueLast() }
-                }
                 MonoRow(title: "Liked Music") { player.playVibe() }
                 if let problem = player.problem {
                     MonoCap(problem).frame(maxWidth: .infinity, alignment: .leading).padding(.top, Theme.Space.xs)
@@ -247,14 +242,7 @@ struct LaunchScreen: View {
             }
             .rise(4, shown: arrived)
         }
-        .task {
-            arrived = true
-            // The guess follows the hour while this screen is open.
-            while !Task.isCancelled {
-                player.prepareGuess()
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
+        .task { arrived = true }
     }
 }
 
@@ -307,7 +295,6 @@ struct PlayingScreen: View {
     @Environment(PlayerController.self) private var player
     @Environment(\.previewOne) private var preview
     let moving: Bool
-    let showLaunch: () -> Void
     let showMore: () -> Void
 
     @State private var hovering = false
@@ -317,7 +304,18 @@ struct PlayingScreen: View {
     private var controlsShown: Bool {
         if preview == .hover { return true }
         if preview == .rest { return false }
+        if case .ready = preview { return true }
         return hovering || lingering || !player.state.isPlaying
+    }
+
+    private var isPlaying: Bool {
+        if case .ready = preview { return false }
+        return player.state.isPlaying
+    }
+
+    private var waitingCap: String? {
+        if case .ready(let guess) = preview { return guess.cap() }
+        return player.isGuessReady ? player.guess?.cap() : nil
     }
 
     private var title: String {
@@ -328,14 +326,28 @@ struct PlayingScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                MonoWordButton(title: "← Now", action: showLaunch)
+                // Why this track is here, while it waits; gone once it plays.
+                if let waitingCap {
+                    MonoCap(waitingCap).transition(.opacity)
+                }
                 Spacer()
                 MonoWordButton(title: "More", action: showMore)
+                    .opacity(controlsShown ? 1 : 0)
             }
             .padding(.bottom, Theme.Space.xs)
-            .opacity(controlsShown ? 1 : 0)
             DitheredCover(url: player.state.artworkURL, moving: moving && player.state.isPlaying && !player.state.isBuffering)
                 .frame(maxWidth: .infinity)
+                .overlay {
+                    // Paused, the one button lies on the cover.
+                    if !isPlaying {
+                        MonoPlayButton(waiting: player.isLoading) { player.togglePlayPause() }
+                            .padding(Theme.Mono.playRing)
+                            .background(Theme.Mono.paper, in: Circle())
+                            .transition(.scale(scale: Theme.Mono.playLeaves).combined(with: .opacity))
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { player.togglePlayPause() }
                 .layoutPriority(-1)
             Text(title)
                 .font(Theme.Mono.title)
@@ -354,9 +366,10 @@ struct PlayingScreen: View {
                 MonoWordButton(title: player.state.isLiked ? "♥ Liked" : "♡ Like") { player.toggleLike() }
                     .disabled(player.state.isAd)
                 Spacer()
-                MonoWordButton(title: player.state.isPlaying ? "❚❚ Pause" : "▶ Play", font: Theme.Mono.control) {
-                    player.togglePlayPause()
-                }
+                // Paused, Play is the disc on the cover.
+                MonoWordButton(title: "❚❚ Pause", font: Theme.Mono.control) { player.togglePlayPause() }
+                    .opacity(isPlaying ? 1 : 0)
+                    .allowsHitTesting(isPlaying)
                 Spacer()
                 MonoWordButton(title: "Next →") { player.next() }
                     .disabled(!player.state.hasNext)
@@ -367,6 +380,8 @@ struct PlayingScreen: View {
             .allowsHitTesting(controlsShown)
         }
         .animation(.easeOut(duration: Theme.Mono.controls), value: controlsShown)
+        .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: isPlaying)
+        .animation(.easeOut(duration: Theme.Mono.controls), value: waitingCap)
         .animation(.easeInOut(duration: Theme.Motion.page), value: title)
         .contentShape(Rectangle())
         .onHover { inside in
@@ -434,13 +449,30 @@ struct MoreScreen: View {
                 MonoRow(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) }
                     .background(ScreenAnchorView(anchor: speakerAnchor))
                     .rise(0, shown: arrived)
+                MonoRow(title: "What fits now") {
+                    player.playGuess()
+                    back()
+                }
+                .rise(1, shown: arrived)
+                if let title = player.continueTitle {
+                    MonoRow(title: "Continue: \(title)") {
+                        player.continueLast()
+                        back()
+                    }
+                    .rise(2, shown: arrived)
+                }
+                MonoRow(title: "Liked Music") {
+                    player.playVibe()
+                    back()
+                }
+                .rise(2, shown: arrived)
                 MonoRow(title: "Settings") { SettingsWindow.show(player: player) }
-                    .rise(1, shown: arrived)
+                    .rise(3, shown: arrived)
                 MonoRow(title: "The old window") {
                     oneScreen = false
                     back()
                 }
-                .rise(2, shown: arrived)
+                .rise(4, shown: arrived)
             }
             Rectangle().frame(height: Theme.Mono.rule)
             Spacer()

@@ -601,7 +601,7 @@
         const skip = (options && options.skip) || 0;
         const to = Math.min(Math.max(at + skip, 0), page.tracks.length - 1);
         setQueue(page, 'playlist, resuming ' + wanted + ' at track ' + (at + 1) + (skip ? ', skipping to ' + (to + 1) : ''));
-        playAt(to, to === at ? startSeconds : 0);
+        playAt(to, to === at ? startSeconds : 0, !!options.cue);
         return;
       }
       setQueue(page, shuffle ? 'shuffled playlist' : 'playlist');

@@ -193,6 +193,30 @@ Results of 1, 2 and 7, in muted test copies:
 - Not checked: with sound, "Continue" after a guess took the last
   session's place, a held track across "free memory when paused", ads.
 
+Steps 3 and 4 (2026-12-24, the user confirmed 1 and 2 work with sound):
+
+- There is one screen. A track that waits for Play is on the playing
+  screen already, with its cover and title, from the moment the window
+  opens: one of the songs kept on disk is shown before the page is
+  there, and the page loads that same song. Over it, a line says why
+  ("Thursday morning · your usual"); it goes when the music starts.
+- Paused, the Play disc lies on the cover, on a ring of paper; a click
+  anywhere on the cover plays or pauses. The row under the progress line
+  keeps Pause only while music plays.
+- The launch screen with the statement stays for when there is no track
+  at all: no listening yet, or the first search still running.
+- Stopped under 30 minutes ago (`Tuning.sameTrackMinutes`), a relaunch
+  comes back to that track, loaded and held where it stopped. Longer,
+  the guess takes its place, and so it does after 30 minutes of pause in
+  a running app. The track it replaced is "Continue: …" in More, next to
+  "What fits now" and "Liked Music".
+- Muted runs: guess shown at launch and held a second later, Play to
+  music 0.26 to 0.76 s; a kept session restored and held, 0.51 s; songs
+  known but nothing held, 0.93 s.
+- Not checked: a session restored at a later position and in a playlist,
+  the 30-minute timer in a running app, "Continue" from More, and all of
+  it with sound.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

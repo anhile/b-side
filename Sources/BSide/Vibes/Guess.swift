@@ -41,6 +41,17 @@ struct Guess: Equatable {
         return "\(day.string(from: date))\n\(part)."
     }
 
+    /// One line over a track that waits: "Thursday morning · your usual".
+    func cap(at date: Date = Date()) -> String {
+        let why = switch basis {
+        case "exact": "your usual"
+        case "part": "this time of day"
+        default: "your most played"
+        }
+        let when = title(at: date).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: ".", with: "")
+        return "\(when) · \(why)"
+    }
+
     /// Why this: the artists it rests on, and how sure it is.
     var reason: String {
         guard !artists.isEmpty else { return "Liked Music, shuffled." }

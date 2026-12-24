@@ -294,6 +294,8 @@ enum Snapshots {
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             await renderPage(.nowPlaying, player: .fixture(), name: "one-launch-\(suffix)", appearance: appearance,
                              into: folder, one: .launch(guess), size: Theme.Size.windowStart)
+            await renderPage(.nowPlaying, player: .fixture(state: paused), name: "one-ready-\(suffix)", appearance: appearance,
+                             into: folder, one: .ready(guess), size: Theme.Size.windowStart)
             await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-rest-\(suffix)", appearance: appearance,
                              into: folder, one: .rest, size: Theme.Size.windowStart)
             await renderPage(.nowPlaying, player: .fixture(state: track), name: "one-hover-\(suffix)", appearance: appearance,

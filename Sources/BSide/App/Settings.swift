@@ -47,6 +47,7 @@ enum Keys {
     static let airPlayTest = "airPlayTest"       // debug: open the list of AirPlay speakers this many seconds after the page is ready, and log the windows
     static let memoryTest = "memoryTest"         // debug, scratch runs only: a made-up hour of listening through the memory, logged
     static let playGuess = "playGuess"           // debug: play what the listening memory says fits now, once the page is ready
+    static let keepScratch = "keepScratch"       // debug: a scratch run starts from what the last one left (its last session), not from nothing
     static let pressPlay = "pressPlay"           // debug: press the launch screen's Play this many seconds after the page is ready
     static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
     static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold
@@ -72,7 +73,8 @@ enum Settings {
     private static let scratchName = "\(Bundle.main.bundleIdentifier ?? "B-Side").snapshot"
     private static let scratch: UserDefaults = {
         let scratch = UserDefaults(suiteName: scratchName) ?? .standard
-        scratch.removePersistentDomain(forName: scratchName)
+        // `-keepScratch YES`: the test run before this one left a session to come back to.
+        if !UserDefaults.standard.bool(forKey: Keys.keepScratch) { scratch.removePersistentDomain(forName: scratchName) }
         return scratch
     }()
 

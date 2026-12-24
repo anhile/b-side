@@ -25,6 +25,8 @@ struct LastSession: Codable, Equatable {
     /// The name of a list from Explore, which the library does not have.
     var listTitle: String?
     var listKind: String?
+    /// When it was kept; nil in sessions saved before that was.
+    var saved: Date?
 
     static func load() -> LastSession? {
         guard let data = Settings.defaults.data(forKey: Keys.lastSession) else { return nil }

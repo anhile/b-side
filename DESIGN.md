@@ -47,18 +47,29 @@ capitals for small labels, times and the words that are buttons (11.5).
 Tight tracking on the heavy sizes, wide on the capitals.
 
 **The screens.**
-- **Launch.** The day and the time; the statement ("Wednesday evening.")
-  with why under it (three artists, and how sure: "Your usual at this
-  hour."); one Play disc; under a rule, other ways to start (Continue the
-  last track, Liked Music).
-- **Playing.** At rest only the cover, the title, the artist and the
-  progress line. The pointer over the window brings the words Like, Pause
-  and Next at the bottom, and Now and More at the top; they stay while
-  paused, and leave a moment after the pointer. Their room is kept, so
-  nothing moves when they come.
+- **One screen for the music.** The window opens on a track: the one
+  B-Side would put on now, or the last one if it stopped under half an
+  hour ago. The cover, the title, the artist and the progress line; at
+  rest nothing else.
+- **A track that waits.** While nothing plays, the Play disc lies on the
+  cover, on a ring of paper, and a line of capitals over the cover says
+  why this track ("Thursday morning · your usual") when the guess put it
+  there. Play lets it go: the disc shrinks away, the line fades, the
+  cover starts to move. Nothing else on the screen changes. A click
+  anywhere on the cover plays or pauses.
+- **Controls.** The pointer over the window brings Like, Pause and Next
+  at the bottom and More at the top; they stay while paused (Pause gives
+  its place to the disc), and leave a moment after the pointer. Their
+  room is kept, so nothing moves when they come.
+- **Launch.** Only when there is no track at all (nothing listened to
+  yet, or the first search still runs): the day and the time, the
+  statement ("Wednesday evening.") with why under it, one Play disc, and
+  Liked Music under a rule.
 - **More.** One plain list, a rule between rows: a name on the left, what
   it is set to (or an arrow) on the right. Everything that is not the
-  music lives here, and each row will also be found by typing in the field.
+  music lives here (the speaker, what fits now, the track the guess
+  replaced, Liked Music, Settings), and each row will also be found by
+  typing in the field.
 - **Tune** and **the field** are not built yet.
 
 **The cover** (`DitheredCover`). The picture is reduced to 164 by 164 dots,

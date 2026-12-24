@@ -8,6 +8,8 @@ struct PreparedGuess: Codable, Equatable {
         var videoID: String
         var title: String
         var artist: String
+        /// The cover, so the song can be shown before the page knows it.
+        var artwork: String?
     }
 
     var part: String

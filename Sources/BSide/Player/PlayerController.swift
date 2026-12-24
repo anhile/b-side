@@ -544,14 +544,20 @@ final class PlayerController: NSObject {
             listTitle: known?.title, listKind: listKind)
         guard session != savedSession else { return }
         savedSession = session
-        session.save()
+        var dated = session
+        dated.saved = Date()
+        dated.save()
     }
 
     /// Shows the last session's track, paused. The page is not asked for
     /// anything: Play loads the track at its position, as after "unload
     /// when paused".
     private func restoreSession() {
-        guard !hasTrack, pendingTarget == nil, let session = LastSession.load() else { return }
+        guard !hasTrack, pendingTarget == nil, var session = LastSession.load() else {
+            return showGuessAtLaunch()
+        }
+        let age = session.saved.map { Date().timeIntervalSince($0) }
+        session.saved = nil
         savedSession = session
         var restored = PlayerState()
         restored.videoID = session.videoID
@@ -591,7 +597,12 @@ final class PlayerController: NSObject {
         unloaded = (currentTarget, session.position)
         nowPlaying.update(restored)
         EventLog.write("restored\t\(session.videoID)\tat \(Int(session.position)) s")
-        if Settings.bool(Keys.resume) { play() }
+        if Settings.bool(Keys.resume) { return play() }
+        // Stopped a while ago: what fits the hour takes its place.
+        if age.map({ $0 > Tuning.sameTrackMinutes * 60 }) ?? true {
+            staleSince = Date() // if no songs are kept yet, the first found take its place
+            showGuessAtLaunch()
+        }
     }
 
     // MARK: - Commands
@@ -641,8 +652,16 @@ final class PlayerController: NSObject {
     private(set) var prepared: PreparedGuess?
     private var isPreparing = false
     /// The guess's first track is loaded and paused: Play only lets it go.
-    private(set) var isCued = false
+    private(set) var isCued = false {
+        didSet { if !isCued { isGuessReady = false } }
+    }
+    /// The track that waits is the guess's, not one the listener paused.
+    private(set) var isGuessReady = false
     private var cuedFrom: PreparedGuess?
+    private var shownSong: PreparedGuess.Song?
+    /// Set when a pause has lasted long enough for a new guess to take the track's place.
+    private var staleSince: Date?
+    private var staleTimer: Timer?
     /// The last session's track, kept aside while the guess waits in its place.
     private var setAside: (state: PlayerState, target: PlayTarget, position: Double, source: PlaySource?)?
     /// When music was asked for and how, until it sounds: for the log.
@@ -652,7 +671,15 @@ final class PlayerController: NSObject {
     /// The track "Continue" would go on with, on the launch screen.
     var continueTitle: String? {
         if let setAside { return setAside.state.title }
-        return unloaded != nil && hasTrack && !isCued ? state.title : nil
+        return nil
+    }
+
+    /// From the list of everything else: what fits the hour, started anew.
+    func playGuess() {
+        let now = Guess.make(from: ListeningMemory.all())
+        guess = now
+        isCued = false
+        play(now)
     }
 
     /// Goes on with the last session's track, where it stopped.
@@ -698,7 +725,9 @@ final class PlayerController: NSObject {
         guard let found = try? await VibeMaker.find(first, reading: reading, vocals: .any, search: findSongs),
               !found.anchors.isEmpty else { return nil }
         let made = PreparedGuess(part: guess.part.rawValue, weekend: guess.weekend, artists: searched,
-                                 songs: found.anchors.map { .init(videoID: $0.videoID, title: $0.title, artist: $0.artist) },
+                                 songs: found.anchors.map {
+                                     .init(videoID: $0.videoID, title: $0.title, artist: $0.artist, artwork: $0.artworkURL?.absoluteString)
+                                 },
                                  made: Date())
         made.save()
         prepared = made
@@ -708,14 +737,70 @@ final class PlayerController: NSObject {
     /// Loads one of the guess's songs and holds it paused at its start,
     /// when nothing plays and nothing was asked for.
     private func cue(_ prepared: PreparedGuess) {
-        guard pageReady, !state.isPlaying, !isLoading, pendingTarget == nil, !signingIn,
-              isCued ? cuedFrom?.artists != prepared.artists || cuedFrom?.part != prepared.part
-                  : (!hasTrack || unloaded != nil),
+        guard pageReady, !state.isPlaying, !isLoading, pendingTarget == nil, !signingIn else { return }
+        let sameGuess = cuedFrom?.artists == prepared.artists && cuedFrom?.part == prepared.part
+        if isGuessReady, sameGuess {
+            // Shown since launch, or held already: loaded once.
+            guard unloaded != nil, let song = shownSong else { return }
+            return hold(song)
+        }
+        guard isGuessReady || !hasTrack || staleSince != nil,
               let song = prepared.songs.randomElement() else { return }
-        if !isCued, hasTrack, let unloaded { setAside = (state, unloaded.target, unloaded.position, source) }
+        if !isGuessReady, hasTrack {
+            setAside = (state, unloaded?.target ?? currentTarget, unloaded?.position ?? position(at: Date()), source)
+        }
+        staleSince = nil
         cuedFrom = prepared
+        hold(song)
+    }
+
+    private func hold(_ song: PreparedGuess.Song) {
+        shownSong = song
         EventLog.write("cue\t\(song.videoID)\t\(song.artist) - \(song.title)")
         load(PlayTarget(videoID: song.videoID, listID: nil), from: .mood(Guess.moodID), startAt: nil, cue: true)
+        isGuessReady = true
+    }
+
+    /// At launch, before the page is there: one of the songs kept on disk
+    /// is shown as the track that waits, so the window opens on it. The
+    /// page loads it when it is ready; Play before that loads it too.
+    private func showGuessAtLaunch() {
+        guard Settings.bool(Keys.oneScreen), pendingTarget == nil else { return }
+        let now = Guess.make(from: ListeningMemory.all())
+        guess = now
+        guard let kept = PreparedGuess.load(), kept.fits(now), let song = kept.songs.randomElement() else { return }
+        prepared = kept
+        if hasTrack, let unloaded { setAside = (state, unloaded.target, unloaded.position, source) }
+        var shown = PlayerState()
+        shown.videoID = song.videoID
+        shown.title = song.title
+        shown.artist = song.artist
+        shown.artworkURL = song.artwork.flatMap(URL.init(string:))
+        shown.queueIndex = 0
+        shown.queueCount = 1
+        shown.queueHasMore = true
+        state = shown
+        clock = PlaybackClock(shown, at: Date())
+        source = .mood(Guess.moodID)
+        currentListID = nil
+        currentShuffle = false
+        currentRadio = song.videoID
+        unloaded = (currentTarget, 0)
+        isCued = true
+        isGuessReady = true
+        staleSince = nil
+        cuedFrom = kept
+        shownSong = song
+        nowPlaying.update(shown)
+    }
+
+    /// A track only shown or paused is loaded and held, so Play has
+    /// nothing to wait for: the last session's, when it stopped a moment ago.
+    private func holdRestored() {
+        guard Settings.bool(Keys.oneScreen), pageReady, hasTrack, !isCued, staleSince == nil, let unloaded,
+              pendingTarget == nil else { return }
+        EventLog.write("cue\t\(state.videoID)\tthe last session's, at \(Int(unloaded.position)) s")
+        load(unloaded.target, from: source ?? .other, startAt: unloaded.position, cue: true)
     }
 
     /// Plays what the listening memory says fits now: the artists are
@@ -793,6 +878,7 @@ final class PlayerController: NSObject {
         } else {
             bridge.call("play")
             assume(playing: true)
+            saveSession() // a track that waited was not kept until now
         }
     }
 
@@ -1535,6 +1621,7 @@ final class PlayerController: NSObject {
         isCued = cue
         if !cue {
             setAside = nil
+            staleSince = nil
             if startAsked == nil { startAsked = (Date(), "loaded") }
         }
         problem = nil
@@ -1566,7 +1653,7 @@ final class PlayerController: NSObject {
             // Resuming: the same track at its position, and the list goes
             // on after it.
             bridge.call("load", "playlist", list, position, [
-                "shuffle": target.shuffle, "videoId": video, "skip": skipAfterLoad,
+                "shuffle": target.shuffle, "videoId": video, "skip": skipAfterLoad, "cue": cue,
                 // What is known of the track, for when the list's first
                 // page does not have it.
                 "track": ["title": state.title, "artist": state.artist, "like": state.like,
@@ -1901,12 +1988,14 @@ final class PlayerController: NSObject {
                 play(Guess.make(from: ListeningMemory.all()))
             } else {
                 prepareGuess()
+                holdRestored()
             }
             if let wait = UserDefaults.standard.string(forKey: Keys.pressPlay).flatMap(Double.init) {
                 Task {
                     try? await Task.sleep(for: .seconds(wait))
                     EventLog.write("test\tPlay pressed, \(isCued ? "a track is ready" : "nothing ready")")
-                    if let guess { play(guess) } else { playVibe() }
+                    // What the disc on the cover does, or the launch screen's Play.
+                    if hasTrack { togglePlayPause() } else if let guess { play(guess) } else { playVibe() }
                 }
             }
             if let pages = Settings.defaults.string(forKey: Keys.browseTest) {
@@ -2024,6 +2113,21 @@ final class PlayerController: NSObject {
         } else if !isPlaying, let activity = playbackActivity {
             ProcessInfo.processInfo.endActivity(activity)
             playbackActivity = nil
+        }
+
+        // Paused for long: the track gives way to what fits the hour then.
+        staleTimer?.invalidate()
+        staleTimer = nil
+        staleSince = nil
+        if !isPlaying, hasTrack, !isGuessReady, Settings.bool(Keys.oneScreen) {
+            staleTimer = Timer.scheduledTimer(withTimeInterval: Tuning.sameTrackMinutes * 60, repeats: false) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, !self.state.isPlaying, !self.isGuessReady else { return }
+                    EventLog.write("guess\tpaused for \(Int(Tuning.sameTrackMinutes)) min, a new one takes the track's place")
+                    self.staleSince = Date()
+                    self.prepareGuess()
+                }
+            }
         }
 
         pauseTimer?.invalidate()
