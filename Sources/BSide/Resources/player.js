@@ -46,6 +46,7 @@
   const LYRICS_SHELF = 'musicDescriptionShelfRenderer'; // the lyrics text and its source on that page
   const SEARCH_ENDPOINT = '/youtubei/v1/search?prettyPrint=false';
   const SEARCH_ITEM = 'musicResponsiveListItemRenderer'; // one result row
+  const SEARCH_CARD = 'musicCardShelfRenderer';          // the top result, with a few rows of its own
   // `params` that limit a search to one kind, as the YouTube Music UI's chips
   // do. Playlists: YouTube Music's own first, the community's when it has none.
   const SEARCH_FILTERS = {
@@ -783,6 +784,43 @@
     return 'playlist';
   }
 
+  // The top result of a search: what it is, then the rows the card holds.
+  // An artist's card lists their songs without their name; it is the card's.
+  function cardItems(node) {
+    const browseId = find(node.title, 'browseId') || '';
+    const videoId = find(node.title, 'videoId') || '';
+    const title = joined(node.title);
+    const items = [];
+    let artistId = '';
+    if (title && (browseId || videoId)) {
+      const top = {
+        kind: videoId ? 'song' : kindOf(find(node.title, PAGE_TYPE) || '', browseId),
+        videoId: videoId,
+        playlistId: '',
+        browseId: videoId ? '' : browseId,
+        title: title,
+        subtitle: joined(node.subtitle),
+        detail: '',
+        artistId: linked(node.subtitle, ARTIST_PREFIX),
+        albumId: linked(node.subtitle, ALBUM_PREFIX),
+        like: '',
+        artwork: thumbnail(node.thumbnail, ROW_ARTWORK_MIN_WIDTH),
+      };
+      if (top.kind === 'artist') artistId = browseId;
+      items.push(top);
+    }
+    (node.contents || []).forEach(function (entry) {
+      const item = entry[SEARCH_ITEM] && listItem(entry[SEARCH_ITEM]);
+      if (!item) return;
+      if (artistId && !item.artistId) {
+        item.artistId = artistId;
+        item.subtitle = item.subtitle ? item.subtitle + ' • ' + title : title;
+      }
+      items.push(item);
+    });
+    return items;
+  }
+
   // One kind of result for a search, for the Explore page.
   async function search(query, kind) {
     const filters = SEARCH_FILTERS[kind] || SEARCH_FILTERS.all;
@@ -792,7 +830,11 @@
       if (params) body.params = params;
       const text = await api(SEARCH_ENDPOINT, body);
       bytes += text.length;
-      cut(text, [SEARCH_ITEM], function (key, node) {
+      cut(text, [SEARCH_CARD, SEARCH_ITEM], function (key, node) {
+        if (key === SEARCH_CARD) {
+          items = items.concat(cardItems(node));
+          return;
+        }
         const item = listItem(node);
         if (item) items.push(item);
       });

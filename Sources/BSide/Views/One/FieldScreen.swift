@@ -48,7 +48,7 @@ struct FieldScreen: View {
             rows.append(Row(id: "own " + playlist.id, title: playlist.title, value: "Yours") { player.play(playlist) })
         }
         if !needle.isEmpty {
-            for item in Self.artistFirst(found, for: needle).prefix(Tuning.fieldFound) {
+            for item in found.prefix(Tuning.fieldFound) {
                 rows.append(Row(id: "found \(item.id)", title: Self.title(of: item), value: item.kind.rawValue) { play(item) })
             }
         }
@@ -64,21 +64,6 @@ struct FieldScreen: View {
             rows.append(Row(id: "mood", title: "Music for “\(words)”", value: "Mood") { player.playVibe(from: words) })
         }
         return rows
-    }
-
-    /// The artist the words mean goes before their songs: the one whose
-    /// name the words are, or whose song the search put first.
-    private static func artistFirst(_ items: [MusicItem], for needle: String) -> [MusicItem] {
-        guard let at = items.firstIndex(where: { $0.kind == .artist }), at > 0 else { return items }
-        let artist = items[at]
-        let name = artist.title.lowercased()
-        let named = name.contains(needle) || needle.contains(name)
-        let sings = items.first { $0.kind == .song }.map { !$0.artistID.isEmpty && $0.artistID == artist.browseID } ?? false
-        guard named || sings else { return items }
-        var items = items
-        items.remove(at: at)
-        items.insert(artist, at: 0)
-        return items
     }
 
     private func take() {
