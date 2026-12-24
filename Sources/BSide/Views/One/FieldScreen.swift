@@ -26,6 +26,7 @@ struct FieldScreen: View {
     /// is on its way, so the rows do not come and go with every letter.
     @State private var found: [MusicItem] = []
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Row: Identifiable {
         let id: String
@@ -124,9 +125,7 @@ struct FieldScreen: View {
             HStack {
                 MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
                 Spacer()
-                if searching {
-                    MonoCap("Searching").transition(.opacity)
-                } else if !words.isEmpty, case .failed = player.searchState {
+                if !searching, !words.isEmpty, case .failed = player.searchState {
                     MonoCap("Search did not answer").transition(.opacity)
                 }
             }
@@ -148,14 +147,19 @@ struct FieldScreen: View {
                     }
                 if !query.isEmpty {
                     Button(action: clear) {
-                        Image(systemName: "xmark")
+                        // While the search is out, three dots run where the
+                        // cross is; a click still empties the field.
+                        Image(systemName: searching ? "ellipsis" : "xmark")
+                            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: searching && !reduceMotion) // tokens-ok: a symbol effect, not a colour
+                            .contentTransition(.symbolEffect(.replace))
                             .font(Theme.Mono.glyph)
+                            .frame(width: Theme.Mono.key, height: Theme.Mono.key)
                             .padding([.leading, .vertical], Theme.Space.xs)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(MonoPressStyle())
                     .help("Clear (Esc)")
-                    .accessibilityLabel("Clear")
+                    .accessibilityLabel(searching ? "Searching. Clear" : "Clear")
                     .transition(.opacity)
                 }
             }

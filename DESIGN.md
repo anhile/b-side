@@ -88,6 +88,7 @@ Tight tracking on the heavy sizes, wide on the capitals.
   the next one comes, so typing does not make them come and go. What
   YouTube Music puts first (an artist, when the words mean one) is first. A cross at the field's end, and Esc,
   empty the field; Esc in an empty field goes back.
+  While a search is out, three dots run in the cross's place.
   The list scrolls with the mark, and starts from the top for new words.
   Words that describe a moment ("music for…", five words or more) put
   "Music for “words”" first, so Return plays the mood, not a song that
