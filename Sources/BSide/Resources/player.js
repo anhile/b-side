@@ -95,6 +95,7 @@
   const MEDIA_EVENTS = ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'durationchange', 'loadedmetadata', 'emptied'];
   const STALL_LOG_MS = 1000;           // a wait for data this long is written to the log
   const AIRPLAY_WAIT_MS = 15000;       // for a track to load before the AirPlay list can open
+  const CUE_SLACK_S = 0.3;             // a track made ready may wait this far from its start
   const ENDED = 0, PLAYING = 1, BUFFERING = 3; // getPlayerState() values
   // --------------------------------------------------------------------------
 
@@ -173,10 +174,11 @@
       like: known.like || '',
       artistId: known.artistId || '',
       albumId: known.albumId || '',
-      position: player.getCurrentTime() || 0,
+      position: cue ? cue.start : player.getCurrentTime() || 0,
       duration: isFinite(duration) ? duration : 0,
-      playing: state === PLAYING || state === BUFFERING,
-      buffering: state === BUFFERING, // playing, but waiting for data
+      // A track that is only being made ready counts as paused.
+      playing: !cue && (state === PLAYING || state === BUFFERING),
+      buffering: !cue && state === BUFFERING, // playing, but waiting for data
       ad: ad.on,
       adLeft: ad.left,
       adIndex: ad.index,
@@ -203,7 +205,8 @@
         if (config.muted) player.mute();
         player.setVolume(volume);
         player.addEventListener('onError', function (code) { event('error', 'player error ' + code); });
-        player.addEventListener('onStateChange', function (state) { if (state === ENDED) advance(); });
+        // Said at once: the app shows "waiting for data" from these.
+        player.addEventListener('onStateChange', function (state) { if (state === ENDED) advance(); else report(); });
         event('ready', 'player');
       } else if (Date.now() - started > BOOT_TIMEOUT_MS) {
         clearInterval(timer);
@@ -523,9 +526,45 @@
     if (!playAt(queueIndex + 1) && repeat === 'all') playAt(0, 0);
   }
 
-  function playAt(index, startSeconds) {
+  // A track loaded only to wait for Play: it is started without sound and
+  // paused as soon as it plays, so Play has nothing left to load.
+  let cue = null; // { id, since, start, held }
+
+  function endCue() {
+    if (!cue) return;
+    cue = null;
+    if (!config.muted) player.unMute();
+  }
+
+  // On every sign that the media moves while a track only waits: it is
+  // paused, again if the first pause did not hold, and put back at its
+  // start. The sound stays off until Play (endCue).
+  function holdCue() {
+    if (!cue) return;
+    const video = player.querySelector('video');
+    if (!video) return;
+    if (!video.paused) {
+      player.pauseVideo();
+      if (!video.paused) video.pause(); // the player was not started in its own eyes yet
+      if (cue.held) event('cued', cue.id + ' paused again at ' + video.currentTime.toFixed(2) + ' s');
+    }
+    // Within a moment of its start it stays: going back would only make
+    // the player fetch the start again.
+    if (Math.abs(video.currentTime - cue.start) > CUE_SLACK_S) player.seekTo(cue.start, true);
+    if (cue.held) return;
+    cue.held = true;
+    event('cued', cue.id + ' in ' + ((Date.now() - cue.since) / 1000).toFixed(1) + ' s, player state ' + player.getPlayerState()
+      + ', ready ' + video.readyState + ', at ' + video.currentTime.toFixed(2) + ' s');
+  }
+
+  function playAt(index, startSeconds, asCue) {
     if (!player || index < 0 || index >= queue.length) return false;
     queueIndex = index;
+    endCue();
+    if (asCue) {
+      cue = { id: queue[index].id, since: Date.now(), start: startSeconds || 0, held: false };
+      player.mute();
+    }
     player.loadVideoById({ videoId: queue[index].id, startSeconds: startSeconds || 0 });
     player.setVolume(volume); // the player keeps its own idea of the volume across loads; make sure
     // Nothing shows the picture, so a video without a song version is decoded
@@ -593,7 +632,7 @@
     // Next pressed on the track before it was loaded: the one after it.
     const to = options && options.skip > 0 && at + 1 < page.tracks.length ? at + 1 : at;
     setQueue(page, 'radio' + (radioOf === id ? '' : ' of ' + radioOf + ', at track ' + (at + 1)) + (to !== at ? ', skipping to ' + (to + 1) : ''));
-    playAt(to, to === at ? startSeconds : 0);
+    playAt(to, to === at ? startSeconds : 0, !!(options && options.cue));
   }
 
   // The tracks of one playlist, for the list in the app window: the same
@@ -1009,10 +1048,11 @@
     load(kind, id, startSeconds, options) {
       load(kind, id, startSeconds, options).catch(function (e) { event('error', 'load: ' + e); });
     },
-    play() { if (player) player.playVideo(); },
+    play() { if (player) { endCue(); player.playVideo(); } },
     pause() { if (player) player.pauseVideo(); },
     toggle() {
       if (!player) return;
+      if (cue) { endCue(); return player.playVideo(); }
       player.getPlayerState() === PLAYING ? player.pauseVideo() : player.playVideo();
     },
     next() {
@@ -1092,6 +1132,8 @@
   document.addEventListener('waiting', function () {
     if (!waitingSince) waitingSince = Date.now();
   }, true);
+  document.addEventListener('playing', holdCue, true);
+  document.addEventListener('timeupdate', holdCue, true);
   document.addEventListener('playing', function (e) {
     const waited = waitingSince ? Date.now() - waitingSince : 0;
     waitingSince = 0;

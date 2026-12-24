@@ -23,7 +23,7 @@ struct OneScreen: View {
         case nil: break
         }
         if showsMore { return .more }
-        let nothing = !(player.hasTrack || player.isLoading) || player.isRestored
+        let nothing = !(player.hasTrack || player.isLoading) || player.isRestored || player.isCued
         return showsLaunch || nothing || player.isStartingGuess ? .launch : .playing
     }
 
@@ -31,7 +31,7 @@ struct OneScreen: View {
         ZStack {
             switch shown {
             case .launch:
-                LaunchScreen(canGoBack: showsLaunch && player.hasTrack && !player.isRestored) { showsLaunch = false }
+                LaunchScreen(canGoBack: showsLaunch && player.hasTrack && !player.isRestored && !player.isCued) { showsLaunch = false }
                     .transition(.opacity)
             case .playing:
                 PlayingScreen(moving: windowVisible, showLaunch: { showsLaunch = true }, showMore: { showsMore = true })
@@ -195,12 +195,11 @@ struct LaunchScreen: View {
     let canGoBack: Bool
     let back: () -> Void
 
-    @State private var guess: Guess?
     @State private var arrived = false
 
     private var shownGuess: Guess? {
         if case .launch(let fixed) = preview { return fixed }
-        return guess
+        return player.guess
     }
 
     var body: some View {
@@ -238,8 +237,8 @@ struct LaunchScreen: View {
             .rise(3, shown: arrived)
             Spacer(minLength: Theme.Space.m)
             VStack(spacing: 0) {
-                if player.hasTrack, player.isRestored {
-                    MonoRow(title: "Continue: \(player.state.title)") { player.play() }
+                if let title = player.continueTitle {
+                    MonoRow(title: "Continue: \(title)") { player.continueLast() }
                 }
                 MonoRow(title: "Liked Music") { player.playVibe() }
                 if let problem = player.problem {
@@ -249,8 +248,12 @@ struct LaunchScreen: View {
             .rise(4, shown: arrived)
         }
         .task {
-            if guess == nil { guess = Guess.make(from: ListeningMemory.all()) }
             arrived = true
+            // The guess follows the hour while this screen is open.
+            while !Task.isCancelled {
+                player.prepareGuess()
+                try? await Task.sleep(for: .seconds(60))
+            }
         }
     }
 }

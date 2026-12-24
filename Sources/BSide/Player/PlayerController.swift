@@ -520,7 +520,8 @@ final class PlayerController: NSObject {
     /// Kept on every pause and track change, once a minute while playing,
     /// and at quit: the next launch shows this track, paused where it was.
     private func saveSession() {
-        guard hasTrack, !state.isAd, !Settings.isSnapshot else { return }
+        // Not a track that only waits for Play: the last one heard stays.
+        guard hasTrack, !state.isAd, !Settings.isSnapshot, !isCued else { return }
         var kind = "other", id = ""
         switch source {
         case .mood(let mood): kind = "mood"; id = mood
@@ -634,24 +635,115 @@ final class PlayerController: NSObject {
     /// A guess is being turned into songs.
     private(set) var isStartingGuess = false
 
+    /// What fits now, as the launch screen says it; made again as the hour moves.
+    private(set) var guess: Guess?
+    /// Its songs, found ahead of Play.
+    private(set) var prepared: PreparedGuess?
+    private var isPreparing = false
+    /// The guess's first track is loaded and paused: Play only lets it go.
+    private(set) var isCued = false
+    private var cuedFrom: PreparedGuess?
+    /// The last session's track, kept aside while the guess waits in its place.
+    private var setAside: (state: PlayerState, target: PlayTarget, position: Double, source: PlaySource?)?
+    /// When music was asked for and how, until it sounds: for the log.
+    private var startAsked: (at: Date, how: String)?
+    private let launched = Date()
+
+    /// The track "Continue" would go on with, on the launch screen.
+    var continueTitle: String? {
+        if let setAside { return setAside.state.title }
+        return unloaded != nil && hasTrack && !isCued ? state.title : nil
+    }
+
+    /// Goes on with the last session's track, where it stopped.
+    func continueLast() {
+        guard let aside = setAside else { return play() }
+        setAside = nil
+        state = aside.state
+        clock = PlaybackClock(aside.state, at: Date())
+        load(aside.target, from: aside.source ?? .other, startAt: aside.position)
+    }
+
+    /// Makes the guess for this hour and finds its songs before they are
+    /// asked for: from the copy on disk at once, by search when the guess
+    /// has moved or the copy is old. Then the first track is made ready.
+    /// Only in the one-screen look.
+    func prepareGuess() {
+        guard Settings.bool(Keys.oneScreen) else { return }
+        let now = Guess.make(from: ListeningMemory.all())
+        if guess != now { guess = now }
+        guard !now.artists.isEmpty else { return }
+        if prepared == nil { prepared = PreparedGuess.load() }
+        if let prepared, prepared.fits(now) {
+            cue(prepared)
+            if prepared.isFresh() { return }
+        }
+        guard pageReady, !isPreparing, !isStartingGuess else { return }
+        isPreparing = true
+        Task {
+            defer { isPreparing = false }
+            let began = Date()
+            guard let found = await songs(for: now) else { return }
+            EventLog.write(String(format: "guess\tprepared in %.1f s: %d songs of %@", Date().timeIntervalSince(began),
+                                  found.songs.count, found.artists.joined(separator: ", ")))
+            cue(found)
+        }
+    }
+
+    /// Searches the guess's artists and keeps what was found.
+    private func songs(for guess: Guess) async -> PreparedGuess? {
+        guard let first = guess.artists.first else { return nil }
+        let searched = PreparedGuess.searched(of: guess)
+        let reading = VibeMaker.Reading(name: "", tags: [], artists: searched, vocals: .any, byServer: true)
+        guard let found = try? await VibeMaker.find(first, reading: reading, vocals: .any, search: findSongs),
+              !found.anchors.isEmpty else { return nil }
+        let made = PreparedGuess(part: guess.part.rawValue, weekend: guess.weekend, artists: searched,
+                                 songs: found.anchors.map { .init(videoID: $0.videoID, title: $0.title, artist: $0.artist) },
+                                 made: Date())
+        made.save()
+        prepared = made
+        return made
+    }
+
+    /// Loads one of the guess's songs and holds it paused at its start,
+    /// when nothing plays and nothing was asked for.
+    private func cue(_ prepared: PreparedGuess) {
+        guard pageReady, !state.isPlaying, !isLoading, pendingTarget == nil, !signingIn,
+              isCued ? cuedFrom?.artists != prepared.artists || cuedFrom?.part != prepared.part
+                  : (!hasTrack || unloaded != nil),
+              let song = prepared.songs.randomElement() else { return }
+        if !isCued, hasTrack, let unloaded { setAside = (state, unloaded.target, unloaded.position, source) }
+        cuedFrom = prepared
+        EventLog.write("cue\t\(song.videoID)\t\(song.artist) - \(song.title)")
+        load(PlayTarget(videoID: song.videoID, listID: nil), from: .mood(Guess.moodID), startAt: nil, cue: true)
+    }
+
     /// Plays what the listening memory says fits now: the artists are
     /// searched, as a vibe's are, and one of their songs' radios starts.
     /// With no memory, or nothing found, Liked Music.
     func play(_ guess: Guess) {
         guard !isStartingGuess else { return }
-        guard let first = guess.artists.first else { return playVibe() }
+        guard !guess.artists.isEmpty else { return playVibe() }
+        // Made ready ahead: Play lets it go.
+        if isCued, cuedFrom?.fits(guess) == true { return play() }
+        func start(_ songs: PreparedGuess) {
+            play(Mood(id: Guess.moodID, name: "For now", source: .described(prompt: "", anchors: songs.songs.map(\.videoID))))
+        }
+        // Found ahead: no search.
+        if let prepared, prepared.fits(guess) {
+            startAsked = (Date(), "guess, songs known")
+            return start(prepared)
+        }
         isStartingGuess = true
+        startAsked = (Date(), "guess, searched")
         Task {
             defer { isStartingGuess = false }
-            let reading = VibeMaker.Reading(name: "", tags: [], artists: Array(guess.artists.prefix(Tuning.guessArtistsSearched)),
-                                            vocals: .any, byServer: true)
-            let found = try? await VibeMaker.find(first, reading: reading, vocals: .any, search: findSongs)
-            guard let found, !found.anchors.isEmpty else {
+            guard let found = await songs(for: guess) else {
                 EventLog.write("guess\tnothing found, Liked Music instead")
                 return playVibe()
             }
             EventLog.write("guess\t\(guess.part.rawValue), \(guess.basis): \(found.artists.joined(separator: ", "))")
-            play(Mood(id: Guess.moodID, name: "For now", source: .described(prompt: "", anchors: found.anchors.map(\.videoID))))
+            start(found)
         }
     }
 
@@ -691,6 +783,11 @@ final class PlayerController: NSObject {
     }
 
     func play() {
+        if !state.isPlaying { startAsked = (Date(), isCued ? "made ready" : unloaded != nil ? "not loaded" : "paused") }
+        if isCued {
+            isCued = false
+            setAside = nil
+        }
         if let unloaded {
             load(unloaded.target, from: source ?? .other, startAt: unloaded.position)
         } else {
@@ -790,10 +887,12 @@ final class PlayerController: NSObject {
     /// track after (or before) it.
     func next() {
         ListeningMemory.shared.nextAsked()
+        isCued = false
         if unloaded != nil { skipAfterLoad = 1; play() } else { bridge.call("next") }
     }
 
     func previous() {
+        isCued = false
         if unloaded != nil { skipAfterLoad = -1; play() } else { bridge.call("previous") }
     }
 
@@ -1431,8 +1530,13 @@ final class PlayerController: NSObject {
         loadPlaylists()
     }
 
-    private func load(_ target: PlayTarget, from newSource: PlaySource, startAt position: Double?) {
+    private func load(_ target: PlayTarget, from newSource: PlaySource, startAt position: Double?, cue: Bool = false) {
         unloaded = nil
+        isCued = cue
+        if !cue {
+            setAside = nil
+            if startAsked == nil { startAsked = (Date(), "loaded") }
+        }
         problem = nil
         source = newSource
         currentListID = target.listID
@@ -1440,7 +1544,7 @@ final class PlayerController: NSObject {
         currentRadio = target.listID == nil ? target.radioOf ?? target.videoID : nil
         EventLog.write("load\t\(target.videoID ?? "-")\t\(target.listID ?? "-")\(target.shuffle ? "\tshuffle" : "")")
         if pageReady {
-            sendToPage(target, startAt: position)
+            sendToPage(target, startAt: position, cue: cue)
         } else {
             pendingTarget = (target, position)
             // Waiting for the page counts as loading: "Loading…" shows if
@@ -1451,10 +1555,13 @@ final class PlayerController: NSObject {
         }
     }
 
-    private func sendToPage(_ target: PlayTarget, startAt position: Double?) {
+    private func sendToPage(_ target: PlayTarget, startAt position: Double?, cue: Bool = false) {
         defer { skipAfterLoad = 0 }
-        isLoading = true
-        noteBuffering(true)
+        // A track made ready ahead shows no wait: nobody asked for it yet.
+        if !cue {
+            isLoading = true
+            noteBuffering(true)
+        }
         if let video = target.videoID, let list = target.listID, let position {
             // Resuming: the same track at its position, and the list goes
             // on after it.
@@ -1468,7 +1575,7 @@ final class PlayerController: NSObject {
             ])
         } else if let video = target.videoID, target.listID == nil || position != nil {
             // Resuming a radio at a later track of it: the same radio goes on.
-            var options: [String: Any] = ["skip": skipAfterLoad, "radioOf": target.radioOf ?? video]
+            var options: [String: Any] = ["skip": skipAfterLoad, "radioOf": target.radioOf ?? video, "cue": cue]
             if video == state.videoID {
                 options["track"] = ["title": state.title, "artist": state.artist, "like": state.like,
                                     "artwork": state.artworkURL?.absoluteString ?? "",
@@ -1687,6 +1794,11 @@ final class PlayerController: NSObject {
     private func handle(state new: PlayerState) {
         guard unloaded == nil, !ignoresReports else { return }
         var new = new
+        if let asked = startAsked, new.isPlaying, !new.isBuffering, !new.videoID.isEmpty {
+            startAsked = nil
+            EventLog.write(String(format: "start\t%.2f s from Play, %@, %.0f s after launch", Date().timeIntervalSince(asked.at),
+                                  asked.how, Date().timeIntervalSince(launched)))
+        }
         if let expected {
             if Date() < expected.until, new.isPlaying != expected.isPlaying {
                 new.isPlaying = expected.isPlaying // the page has not caught up yet
@@ -1696,7 +1808,10 @@ final class PlayerController: NSObject {
         }
         let old = state
         state = new
-        ListeningMemory.shared.update(new, from: label(of: source)?.name ?? (source == .mood(Guess.moodID) ? "Guess" : ""))
+        // A track that only waits for Play is not a listen.
+        if !isCued {
+            ListeningMemory.shared.update(new, from: label(of: source)?.name ?? (source == .mood(Guess.moodID) ? "Guess" : ""))
+        }
         if !new.videoID.isEmpty { isLoading = false }
         clock = clock.following(new, at: Date(), sameTrack: new.videoID == old.videoID)
         nowPlaying.update(new)
@@ -1705,7 +1820,7 @@ final class PlayerController: NSObject {
         // The title arrives a moment after the video ID, so wait for it.
         if !new.title.isEmpty, new.videoID != old.videoID || new.title != old.title {
             EventLog.write("track\t\(new.videoID)\t\(new.artist) - \(new.title)")
-            TrackNotifier.shared.trackStarted(new)
+            if !isCued { TrackNotifier.shared.trackStarted(new) }
             if !new.isAd {
                 loadLyrics() // so Lyrics shows only for a track that has them
                 checkPlaylists(holding: new.videoID) // ready before its menu opens
@@ -1784,6 +1899,15 @@ final class PlayerController: NSObject {
             }
             if Settings.bool(Keys.playGuess) || UserDefaults.standard.bool(forKey: Keys.playGuess) {
                 play(Guess.make(from: ListeningMemory.all()))
+            } else {
+                prepareGuess()
+            }
+            if let wait = UserDefaults.standard.string(forKey: Keys.pressPlay).flatMap(Double.init) {
+                Task {
+                    try? await Task.sleep(for: .seconds(wait))
+                    EventLog.write("test\tPlay pressed, \(isCued ? "a track is ready" : "nothing ready")")
+                    if let guess { play(guess) } else { playVibe() }
+                }
             }
             if let pages = Settings.defaults.string(forKey: Keys.browseTest) {
                 Task {
@@ -1820,6 +1944,8 @@ final class PlayerController: NSObject {
                 // A list on screen stays; only an empty page shows the error.
                 if playlists.isEmpty { playlistsState = .failed("The list of playlists could not be loaded.") }
             } else if detail.hasPrefix("load") {
+                isCued = false
+                startAsked = nil
                 isLoading = false
                 noteBuffering(false)
                 if detail.contains("empty or not accessible") {

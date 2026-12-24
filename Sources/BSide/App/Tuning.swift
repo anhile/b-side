@@ -82,6 +82,8 @@ enum Tuning {
     static let guessArtists = 8
     /// Of them, how many are searched when the guess is played: each takes a moment.
     static let guessArtistsSearched = 5
+    /// The songs found for a guess are searched again after this long.
+    static let guessPreparedHours: Double = 24
     /// Next within this many seconds says "not this".
     static let passedOverSeconds: Double = 30
     static let passedOverPenaltyMinutes: Double = 1

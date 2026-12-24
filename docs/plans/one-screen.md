@@ -145,6 +145,54 @@ Not in it yet: Tune, the field (so no playlists or search), lyrics, Up
 next, the name and reason from a model, Welcome and sign-in in the new
 look, the menu bar and the widget.
 
+### From opening to music (2026-12-24)
+
+The user's verdict on the preview: close, but not yet something to start
+and forget; the waits and in-between states are in the way. Measured in
+his log: after Play, 2 s or more of searching the guess's artists, a
+second to load the track, then seconds shown as "buffering".
+
+The plan, agreed: all the work happens before the press, and the press
+only lets the music go.
+
+1. The guess is prepared ahead and kept on disk (`guess.json`). **Done.**
+2. Its first track is loaded and held paused; Play un-pauses. **Done.**
+3. Launch and Playing become one screen: the ready track's cover and
+   title are there before the press. Waits show only past 0.3 s.
+4. One rule for Play: paused under 30 minutes ago, the same track goes
+   on; longer, a new guess for the hour.
+5. Music without the window: the Play key, the menu bar icon and Raycast
+   start the same guess; launch at login.
+6. Two quick skips in a row change the direction, not just the song.
+7. The log says how long music took (`start`). **Done.**
+
+Open for the user: music starting by itself when the app opens (proposed
+as a setting, off by default), and the 30 minutes.
+
+Results of 1, 2 and 7, in muted test copies:
+
+| | From Play to music |
+|---|---|
+| Track made ready | 0.51 s, six runs alike |
+| Songs known, track not loaded | not measured yet |
+| Nothing ready (search first) | 2.8 s |
+
+- The songs on disk make the track ready about 2 s after launch; with no
+  copy on disk the search takes 2 s more.
+- The half second that is left is WebKit starting a paused element in a
+  page that is not on screen: `video.play()` called directly takes the
+  same.
+- A held track is started without sound and paused when it first moves.
+  The first version turned the sound back on right after pausing, and in
+  one run of four the pause did not hold: the track played on, muted only
+  by the test. Now the sound stays off until Play and every movement of
+  the media pauses it again; four runs in a row held at 0.00 s.
+- "Buffering" after each track start was mostly the app not hearing that
+  the player had started: the page now reports every change of the
+  player's state at once, and the lines are gone from the test runs.
+- Not checked: with sound, "Continue" after a guess took the last
+  session's place, a held track across "free memory when paused", ads.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)
