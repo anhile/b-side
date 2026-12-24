@@ -115,7 +115,9 @@ as a picture:
 - when B-Side can hear the beat (not built), each beat lifts it by 11, every
   fourth by 20, rising in a ninth of a beat and fading slowly.
 It stands still while nothing plays, in a hidden window, and with Reduce
-Motion. A cover of flat greys or fine patterns stands too: lit a little
+Motion. The cover is always as wide as the page: the title keeps to one
+line, and the window is never shorter than the bar, the cover and what
+stands under it need, so it grows taller as it is dragged wider. A cover of flat greys or fine patterns stands too: lit a little
 more, over 28% of its dots would change places, and that is flicker, not
 breath (a photograph moves 8 to 20%). The numbers are in `Tuning`.
 

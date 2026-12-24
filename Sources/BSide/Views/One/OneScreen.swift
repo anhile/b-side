@@ -84,6 +84,13 @@ struct OnePage: ViewModifier {
     }
 }
 
+/// The height the playing screen needs besides its cover, margin included;
+/// zero from the screens that have no cover.
+struct OneRestKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// What a snapshot shows of the one-screen look.
 enum OnePreview: Equatable {
     case launch(Guess)
@@ -362,6 +369,8 @@ struct PlayingScreen: View {
     @State private var hovering = false
     @State private var lingering = false
     @State private var scrub: Double?
+    @State private var wordsHeight: CGFloat = 0
+    @State private var controlsHeight: CGFloat = 0
 
     private var controlsShown: Bool {
         if preview == .hover { return true }
@@ -407,6 +416,7 @@ struct PlayingScreen: View {
                 // keeps to the left edge everything else hangs on.
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
+            VStack(alignment: .leading, spacing: 0) {
             // Where this music comes from; its room is kept when it is empty.
             Text((sourceLine.isEmpty ? " " : sourceLine).uppercased())
                 .font(Theme.Mono.cap)
@@ -431,7 +441,10 @@ struct PlayingScreen: View {
                 .font(Theme.Mono.body)
                 .lineLimit(1)
                 .padding(.top, Theme.Space.xxs / 2)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
             Spacer(minLength: Theme.Space.s)
+            VStack(spacing: 0) {
             progress
             HStack {
                 MonoWordButton(title: player.state.isLiked ? "Liked" : "Like", symbol: player.state.isLiked ? "heart.fill" : "heart") {
@@ -451,7 +464,12 @@ struct PlayingScreen: View {
             .opacity(controlsShown ? 1 : 0)
             .offset(y: controlsShown ? 0 : Theme.Space.xxs)
             .allowsHitTesting(controlsShown)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
         }
+        // What the screen needs under a cover as wide as the page: the
+        // window is never shorter than that, so the cover is never smaller.
+        .preference(key: OneRestKey.self, value: wordsHeight + Theme.Space.s + controlsHeight + Theme.Mono.margin)
         .animation(.easeOut(duration: Theme.Mono.controls), value: controlsShown)
         .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: isPlaying)
         .animation(.easeOut(duration: Theme.Mono.controls), value: sourceLine)

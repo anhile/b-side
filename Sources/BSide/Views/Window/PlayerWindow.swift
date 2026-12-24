@@ -20,6 +20,15 @@ struct PlayerWindow: View {
     @State private var pagesHeight: CGFloat?
     /// Not hidden, minimised or covered by other windows.
     @State private var windowVisible = true
+    @State private var width: CGFloat = 0
+    /// What the one-screen look's playing screen needs besides its cover.
+    @State private var oneRest: CGFloat = 0
+    /// The least height at which that screen's cover is as wide as the
+    /// page: the bar, the cover, the rest. Zero when it is not shown.
+    private var oneHeight: CGFloat {
+        guard oneScreen, oneRest > 0, width > 0 else { return 0 }
+        return min(barHeight + width - 2 * Theme.Mono.margin + oneRest, Theme.Size.windowMax.height)
+    }
     @Environment(\.openWindow) private var openWindow
     /// The one-screen look, while it is being built: Settings, General.
     @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreenOn = true
@@ -128,9 +137,14 @@ struct PlayerWindow: View {
         .ignoresSafeArea(edges: .top)
         // Dragged to any size between the two; starts in between.
         .frame(minWidth: Theme.Size.window.width, idealWidth: Theme.Size.windowStart.width, maxWidth: Theme.Size.windowMax.width,
-               minHeight: Theme.Size.window.height - topInset, idealHeight: Theme.Size.windowStart.height - topInset,
+               minHeight: max(Theme.Size.window.height, oneHeight) - topInset, idealHeight: Theme.Size.windowStart.height - topInset,
                maxHeight: Theme.Size.windowMax.height - topInset)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onPreferenceChange(OneRestKey.self) {
+            oneRest = $0
+            EventLog.write(String(format: "layout\tone screen: %.0f under the cover, window %.0f wide, at least %.0f tall, pages %.0f", $0, width, oneHeight, pagesHeight ?? 0))
+        }
         .background(WindowSetup())
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
             guard let window = note.object as? NSWindow, window === MainWindow.window else { return }
