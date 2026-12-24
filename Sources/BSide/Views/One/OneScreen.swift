@@ -208,7 +208,42 @@ struct MonoIconButton: View {
     }
 }
 
+/// The keys of a list of rows: the arrows mark one and Return opens it,
+/// as in the field. No row is marked until an arrow is pressed.
+private struct MonoListKeys: ViewModifier {
+    let count: Int
+    @Binding var marked: Int?
+    let run: (Int) -> Void
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable()
+            .focused($focused)
+            .focusEffectDisabled()
+            .onKeyPress(.downArrow) {
+                if count > 0 { marked = min((marked ?? -1) + 1, count - 1) }
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                if count > 0 { marked = max((marked ?? count) - 1, 0) }
+                return .handled
+            }
+            .onKeyPress(.return) {
+                guard let marked, marked < count else { return .ignored }
+                run(marked)
+                return .handled
+            }
+            .onChange(of: count) { if let marked, marked >= count { self.marked = count > 0 ? count - 1 : nil } }
+            .task { focused = true }
+    }
+}
+
 extension View {
+    func monoListKeys(count: Int, marked: Binding<Int?>, run: @escaping (Int) -> Void) -> some View {
+        modifier(MonoListKeys(count: count, marked: marked, run: run))
+    }
+
     /// A list of rows: room at its sides for a marked row's ink, which
     /// reaches past the margin the words stand on.
     func monoList() -> some View {
@@ -592,7 +627,6 @@ struct MoreScreen: View {
     @State private var arrived = false
     @State private var speakerAnchor = ScreenAnchor()
     @State private var marked: Int?
-    @FocusState private var focused: Bool
 
     private var sleep: String {
         guard let until = player.sleepAt else { return "Off" }
@@ -631,30 +665,9 @@ struct MoreScreen: View {
                 }
             }
         }
-        // The arrows mark a row and Return opens it, as in the field. No
-        // row is marked until an arrow is pressed.
-        .focusable()
-        .focused($focused)
-        .focusEffectDisabled()
-        .onKeyPress(.downArrow) {
-            marked = min((marked ?? -1) + 1, items.count - 1)
-            return .handled
-        }
-        .onKeyPress(.upArrow) {
-            marked = max((marked ?? items.count) - 1, 0)
-            return .handled
-        }
-        .onKeyPress(.return) {
-            let items = items
-            guard let marked, items.indices.contains(marked) else { return .ignored }
-            items[marked].run()
-            return .handled
-        }
+        .monoListKeys(count: items.count, marked: $marked) { items[$0].run() }
         .onExitCommand(perform: back)
-        .task {
-            arrived = true
-            focused = true
-        }
+        .task { arrived = true }
     }
 
     private struct Item {

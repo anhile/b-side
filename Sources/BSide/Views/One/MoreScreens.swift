@@ -189,6 +189,8 @@ struct OneQueueScreen: View {
     let back: () -> Void
     let done: () -> Void
 
+    @State private var marked: Int?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             PanelHeader(title: "Up next", back: back)
@@ -197,19 +199,30 @@ struct OneQueueScreen: View {
                     .padding(.top, Theme.Space.s)
                 Spacer()
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(player.upNext.prefix(Tuning.queueShown)) { track in
-                            MonoRow(title: "\(track.title) — \(track.artist)") {
-                                player.playUpNext(track)
-                                done()
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(player.upNext.enumerated()), id: \.element.id) { index, track in
+                                MonoRow(title: "\(track.title) — \(track.artist)", marked: index == marked) {
+                                    player.playUpNext(track)
+                                    done()
+                                }
+                                .id(index)
                             }
+                            Rectangle().frame(height: Theme.Mono.rule)
                         }
-                        Rectangle().frame(height: Theme.Mono.rule)
+                    }
+                    .monoList()
+                    .onChange(of: marked) {
+                        guard let marked else { return }
+                        withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }
                     }
                 }
-                .monoList()
             }
+        }
+        .monoListKeys(count: player.upNext.count, marked: $marked) {
+            player.playUpNext(player.upNext[$0])
+            done()
         }
         .onExitCommand(perform: back)
     }

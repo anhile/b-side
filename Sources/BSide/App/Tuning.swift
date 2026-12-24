@@ -107,8 +107,6 @@ enum Tuning {
         "music", "songs", "mood", "vibe", "something",
         "музыка", "музыку", "музыки", "песни", "для", "под", "вайб", "настроение", "нибудь",
     ]
-    /// Rows of Up next in the one-screen look.
-    static let queueShown = 20
     /// What the sleep timer's row steps through, in minutes; then off.
     static let sleepMinutes = [15, 30, 60]
     /// This many tracks passed over in a row, and the guess turns to other artists.

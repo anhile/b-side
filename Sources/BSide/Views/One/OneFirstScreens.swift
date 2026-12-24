@@ -110,6 +110,8 @@ struct OnePlaylistsScreen: View {
     @Environment(PlayerController.self) private var player
     let back: () -> Void
 
+    @State private var marked: Int?
+
     var body: some View {
         let video = player.state.videoID
         let holding = player.playlistsHolding[video] ?? []
@@ -125,19 +127,30 @@ struct OnePlaylistsScreen: View {
                     .padding(.top, Theme.Space.s)
                 Spacer()
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(player.ownPlaylists) { playlist in
-                            let has = holding.contains(playlist.id)
-                            MonoRow(title: playlist.title, value: has ? "Added" : "Add") {
-                                if !has { player.add(video, to: playlist) }
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(Array(player.ownPlaylists.enumerated()), id: \.element.id) { index, playlist in
+                                let has = holding.contains(playlist.id)
+                                MonoRow(title: playlist.title, value: has ? "Added" : "Add", marked: index == marked) {
+                                    if !has { player.add(video, to: playlist) }
+                                }
+                                .id(index)
                             }
+                            Rectangle().frame(height: Theme.Mono.rule)
                         }
-                        Rectangle().frame(height: Theme.Mono.rule)
+                    }
+                    .monoList()
+                    .onChange(of: marked) {
+                        guard let marked else { return }
+                        withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }
                     }
                 }
-                .monoList()
             }
+        }
+        .monoListKeys(count: player.ownPlaylists.count, marked: $marked) {
+            let playlist = player.ownPlaylists[$0]
+            if !holding.contains(playlist.id) { player.add(video, to: playlist) }
         }
         .onExitCommand(perform: back)
         .task(id: video) {
