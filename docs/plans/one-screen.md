@@ -299,6 +299,12 @@ First screens and Add to playlist (2026-12-24):
 - Left: the equalizer (the user's call), and removing the old pages,
   which also means the one-screen look becoming the default.
 
+The default (2026-12-24, the user's decision): B-Side opens in the
+one-screen look. "One screen" in Settings, off, and "The old window" in
+More bring the pages back; they stay for one release. A muted run with
+no flag held a track a second after launch; `-oneScreen NO` held none;
+the old pages' snapshots still draw the old pages.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

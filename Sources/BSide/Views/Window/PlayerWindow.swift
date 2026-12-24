@@ -22,9 +22,10 @@ struct PlayerWindow: View {
     @State private var windowVisible = true
     @Environment(\.openWindow) private var openWindow
     /// The one-screen look, while it is being built: Settings, General.
-    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreenOn = false
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreenOn = true
     @Environment(\.previewOne) private var previewOne
-    private var oneScreen: Bool { oneScreenOn || previewOne != nil }
+    /// The old pages' snapshots are of the old pages, whatever the setting.
+    private var oneScreen: Bool { previewOne != nil || (oneScreenOn && !Settings.isSnapshot) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -125,7 +126,10 @@ struct PlayerWindow: View {
         .task {
             guard !Settings.isSnapshot else { return }
             // As a launch argument it also reaches a scratch run's settings.
-            if UserDefaults.standard.bool(forKey: Keys.oneScreen) { oneScreenOn = true }
+            // `-oneScreen NO` on the command line, for a test run of the old pages.
+            if Settings.isScratch, UserDefaults.standard.object(forKey: Keys.oneScreen) != nil {
+                oneScreenOn = UserDefaults.standard.bool(forKey: Keys.oneScreen)
+            }
             player.start()
             StatusMenu.shared.install(player: player) {
                 if !MainWindow.show() { openWindow(id: "main") }

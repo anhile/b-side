@@ -104,7 +104,7 @@ exist only as arguments:
 | `-scratch YES` | Settings, vibes and the last session come from a throwaway domain, so a test run leaves yours alone (the Google session is shared either way) |
 | `-freshStart YES` | A first launch: scratch settings and a Google session that lives only in memory, so the run starts signed out and leaves the real session alone. Scratch and fresh runs share one domain (`com.anhile.bside.snapshot`): run them one after another, not side by side |
 | `-airPlayTest 12` | Opens the list of AirPlay speakers that many seconds after the page is ready, and writes the app's windows to the event log |
-| `-oneScreen YES` | The one-screen look, also in a `-scratch` run |
+| `-oneScreen NO` | The old window with its pages, in a `-scratch` run; the one-screen look is the default |
 | `-playGuess YES` | Plays what the listening memory says fits now, once the page is ready |
 | `-keepScratch YES` | A scratch run starts from what the last one left, its last session too: for trying what a relaunch does |
 | `-skipTwice YES` | With `-pressPlay`: Next twice, four seconds apart, after Play: the guess should turn to another artist |

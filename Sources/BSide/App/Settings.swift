@@ -12,7 +12,7 @@ enum Keys {
     static let notifyTrack = "notifyTrack"       // a notification when the next track starts
     static let menuBarTrack = "menuBarTrack"     // the track's name next to the record in the menu bar
     static let playOnOpen = "playOnOpen"         // one screen: opening B-Side yourself starts the music
-    static let oneScreen = "oneScreen"           // the one-screen look, while it is being built (docs/plans/one-screen.md)
+    static let oneScreen = "oneScreen"           // the one-screen look (docs/plans/one-screen.md); off brings the old pages back
     static let bluetoothOutputs = "bluetoothOutputs" // asked to see paired Bluetooth devices in Sound Output
     static let playlistOrder = "playlistOrder"   // the user's order of the playlists, by ID
     static let theme = "theme"                   // ThemeMode: system, light or dark
@@ -89,6 +89,7 @@ enum Settings {
     static func register() {
         defaults.register(defaults: [
             Keys.nativeNowPlaying: true,
+            Keys.oneScreen: true,
             Keys.reloadWhenPaused: false,
             Keys.reloadAfterMinutes: 5,
             Keys.forceAudioOnly: true,

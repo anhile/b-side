@@ -26,15 +26,16 @@ them, and nothing slides sideways.
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM
 
-## One screen (in progress since 2026-12-23)
+## One screen (the default since 2026-12-24)
 
 The owner asked for a change at the root: the fewest functions, the least
 time from launch to fitting music, and a look of its own. The plan and what
-is built are in [docs/plans/one-screen.md](docs/plans/one-screen.md). The
-new look lives next to the pages (Settings, General, "One screen
-(preview)") until it can do what they do; then the pages go, and the rest
-of this file is rewritten around it. Where this section and a later one
-disagree about the one-screen look, this section holds.
+is built are in [docs/plans/one-screen.md](docs/plans/one-screen.md). It is
+what B-Side opens in; the old window with its pages is still there behind
+Settings, General, "One screen" (off) and More, "The old window", for one
+release, and then goes, and the rest of this file is rewritten around the
+new look. Where this section and a later one disagree about the one-screen
+look, this section holds.
 
 **Character.** Binary. Ink on paper and nothing between: no greys, no
 glass, no shadow, no colour, not even the cover's. Dark theme: white on

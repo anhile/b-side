@@ -6,7 +6,7 @@ import SwiftUI
 struct AppearanceSection: View {
     @AppStorage(Keys.theme) private var theme = ThemeMode.system.rawValue
     @AppStorage(Keys.uiScale, store: Settings.defaults) private var scale = 0.0
-    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = false
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = true
     @AppStorage(Keys.playOnOpen, store: Settings.defaults) private var playOnOpen = false
 
     private var themeMode: Binding<ThemeMode> {
@@ -43,7 +43,7 @@ struct AppearanceSection: View {
             }
             .pickerStyle(.segmented)
             Toggle(isOn: $oneScreen) {
-                SettingLabel(title: "One screen (preview)", symbol: "rectangle.portrait", colour: 5)
+                SettingLabel(title: "One screen", symbol: "rectangle.portrait", colour: 5)
             }
             if oneScreen {
                 Toggle(isOn: $playOnOpen) {
@@ -53,7 +53,7 @@ struct AppearanceSection: View {
         } header: {
             Text("Appearance")
         } footer: {
-            Text("Automatic follows the system. Medium and Large are 15% and 30% bigger; the window itself drags to any size. One screen is the new black and white look, still being built: no playlists or search in it yet. Play when B-Side opens starts the music as soon as you open the app yourself, not when it opens at login.")
+            Text("Automatic follows the system. Medium and Large are 15% and 30% bigger; the window itself drags to any size. One screen is the black and white look: one track, one Play, everything else under Find and More. Turn it off for the old window with its pages; that one goes away in a later version. Play when B-Side opens starts the music as soon as you open the app yourself, not when it opens at login.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

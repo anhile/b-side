@@ -488,7 +488,7 @@ struct PlayingScreen: View {
 struct MoreScreen: View {
     @Environment(PlayerController.self) private var player
     @ObservedObject private var outputs = AudioOutputs.shared
-    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = false
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = true
     let back: () -> Void
     let open: (OnePanel) -> Void
 
