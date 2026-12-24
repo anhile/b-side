@@ -177,8 +177,10 @@
       position: cue ? cue.start : player.getCurrentTime() || 0,
       duration: isFinite(duration) ? duration : 0,
       // A track that is only being made ready counts as paused.
-      playing: !cue && (state === PLAYING || state === BUFFERING),
-      buffering: !cue && state === BUFFERING, // playing, but waiting for data
+      // A track on its way in is not a pause: between two tracks the
+      // player is "unstarted" for a moment, and the app would flash Play.
+      playing: !cue && (state === PLAYING || state === BUFFERING || starting),
+      buffering: !cue && (state === BUFFERING || (starting && state !== PLAYING)), // playing, but waiting for data
       ad: ad.on,
       adLeft: ad.left,
       adIndex: ad.index,
@@ -204,9 +206,15 @@
         player = candidate;
         if (config.muted) player.mute();
         player.setVolume(volume);
-        player.addEventListener('onError', function (code) { event('error', 'player error ' + code); });
+        player.addEventListener('onError', function (code) { starting = false; event('error', 'player error ' + code); });
         // Said at once: the app shows "waiting for data" from these.
-        player.addEventListener('onStateChange', function (state) { if (state === ENDED) advance(); else report(); });
+        player.addEventListener('onStateChange', function (state) {
+          // The track asked for, not the last moment of the one before it.
+          const entry = queue[queueIndex];
+          const now = (player.getVideoData() || {}).video_id;
+          if (state === PLAYING && (!entry || entry.versions.indexOf(now) !== -1)) starting = false;
+          if (state === ENDED) advance(); else report();
+        });
         event('ready', 'player');
       } else if (Date.now() - started > BOOT_TIMEOUT_MS) {
         clearInterval(timer);
@@ -557,10 +565,14 @@
       + ', ready ' + video.readyState + ', at ' + video.currentTime.toFixed(2) + ' s');
   }
 
+  // A track was asked for and has not played yet.
+  let starting = false;
+
   function playAt(index, startSeconds, asCue) {
     if (!player || index < 0 || index >= queue.length) return false;
     queueIndex = index;
     endCue();
+    starting = !asCue;
     if (asCue) {
       cue = { id: queue[index].id, since: Date.now(), start: startSeconds || 0, held: false };
       player.mute();
@@ -1049,10 +1061,11 @@
       load(kind, id, startSeconds, options).catch(function (e) { event('error', 'load: ' + e); });
     },
     play() { if (player) { endCue(); player.playVideo(); } },
-    pause() { if (player) player.pauseVideo(); },
+    pause() { if (player) { starting = false; player.pauseVideo(); } },
     toggle() {
       if (!player) return;
       if (cue) { endCue(); return player.playVideo(); }
+      if (starting) { starting = false; return player.pauseVideo(); }
       player.getPlayerState() === PLAYING ? player.pauseVideo() : player.playVideo();
     },
     next() {
