@@ -9,21 +9,20 @@ struct OneScreen: View {
     /// Not hidden, minimised or covered: the cover moves only then.
     let windowVisible: Bool
 
-    @State private var showsMore = false
-    @State private var showsField = false
+    @State private var panel: OnePanel?
 
-    private enum Shown { case launch, playing, more, field }
+    private enum Shown: Equatable { case launch, playing, panel(OnePanel) }
 
     private var shown: Shown {
         switch preview {
         case .launch: return .launch
         case .rest, .hover, .ready: return .playing
-        case .more: return .more
-        case .field: return .field
+        case .more: return .panel(.more)
+        case .field: return .panel(.field)
+        case .tune: return .panel(.tune)
         case nil: break
         }
-        if showsMore { return .more }
-        if showsField { return .field }
+        if let panel { return .panel(panel) }
         // A track that waits for Play is on the playing screen already:
         // the launch screen is only for when there is none.
         return player.hasTrack || player.isLoading ? .playing : .launch
@@ -36,17 +35,23 @@ struct OneScreen: View {
                 LaunchScreen()
                     .transition(.opacity)
             case .playing:
-                PlayingScreen(moving: windowVisible, showField: { showsField = true }, showMore: { showsMore = true })
+                PlayingScreen(moving: windowVisible, showField: { panel = .field }, showMore: { panel = .more })
                     .transition(.opacity)
-            case .more:
-                MoreScreen { showsMore = false }
+            case .panel(.more):
+                MoreScreen(back: { panel = nil }, open: { panel = $0 })
                     .transition(.opacity)
-            case .field:
-                FieldScreen(back: { showsField = false }, showMore: {
-                    showsField = false
-                    showsMore = true
-                })
-                .transition(.opacity)
+            case .panel(.field):
+                FieldScreen(back: { panel = nil }, showMore: { panel = .more })
+                    .transition(.opacity)
+            case .panel(.tune):
+                TuneScreen(back: { panel = .more }, done: { panel = nil })
+                    .transition(.opacity)
+            case .panel(.lyrics):
+                OneLyricsScreen(back: { panel = .more })
+                    .transition(.opacity)
+            case .panel(.queue):
+                OneQueueScreen(back: { panel = .more }, done: { panel = nil })
+                    .transition(.opacity)
             }
         }
         .padding(.horizontal, Theme.Mono.margin)
@@ -55,10 +60,7 @@ struct OneScreen: View {
         .foregroundStyle(Theme.Mono.ink)
         .background(Theme.Mono.paper)
         .animation(.easeInOut(duration: Theme.Motion.page), value: shown)
-        .onReceive(NotificationCenter.default.publisher(for: .showField)) { _ in
-            showsMore = false
-            showsField = true
-        }
+        .onReceive(NotificationCenter.default.publisher(for: .showField)) { _ in panel = .field }
         .task {
             // The guess follows the hour while the window is open.
             while !Task.isCancelled {
@@ -74,7 +76,7 @@ enum OnePreview: Equatable {
     case launch(Guess)
     /// A track that waits for Play, put there by the guess.
     case ready(Guess)
-    case rest, hover, more, field
+    case rest, hover, more, field, tune
 }
 
 private struct OnePreviewKey: EnvironmentKey {
@@ -476,9 +478,15 @@ struct MoreScreen: View {
     @ObservedObject private var outputs = AudioOutputs.shared
     @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreen = false
     let back: () -> Void
+    let open: (OnePanel) -> Void
 
     @State private var arrived = false
     @State private var speakerAnchor = ScreenAnchor()
+
+    private var sleep: String {
+        guard let until = player.sleepAt else { return "Off" }
+        return "\(max(1, Int((until.timeIntervalSinceNow / 60).rounded(.up)))) min"
+    }
 
     private var speaker: String {
         if player.isOnAirPlay { return "AirPlay" }
@@ -489,38 +497,46 @@ struct MoreScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
                 .padding(.bottom, Theme.Space.xs)
-            Group {
-                MonoRow(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) }
-                    .background(ScreenAnchorView(anchor: speakerAnchor))
-                    .rise(0, shown: arrived)
-                MonoRow(title: "What fits now") {
-                    player.playGuess()
-                    back()
-                }
-                .rise(1, shown: arrived)
-                if let title = player.continueTitle {
-                    MonoRow(title: "Continue: \(title)") {
-                        player.continueLast()
+            ScrollView {
+                VStack(spacing: 0) {
+                    MonoRow(title: "Speaker", value: speaker) { speakerAnchor.center.map(player.showAirPlay) }
+                        .background(ScreenAnchorView(anchor: speakerAnchor))
+                        .rise(0, shown: arrived)
+                    MonoRow(title: "Tune") { open(.tune) }
+                        .rise(1, shown: arrived)
+                    MonoRow(title: "Lyrics") { open(.lyrics) }
+                        .rise(2, shown: arrived)
+                    MonoRow(title: "Up next") { open(.queue) }
+                        .rise(3, shown: arrived)
+                    TimelineView(.everyMinute) { _ in
+                        MonoRow(title: "Sleep timer", value: sleep) { player.stepSleepTimer() }
+                    }
+                    .rise(4, shown: arrived)
+                    MonoRow(title: "What fits now") {
+                        player.playGuess()
                         back()
                     }
-                    .rise(2, shown: arrived)
+                    .rise(5, shown: arrived)
+                    if let title = player.continueTitle {
+                        MonoRow(title: "Continue: \(title)") {
+                            player.continueLast()
+                            back()
+                        }
+                        .rise(6, shown: arrived)
+                    }
+                    MonoRow(title: "Settings") { SettingsWindow.show(player: player) }
+                        .rise(6, shown: arrived)
+                    MonoRow(title: "The old window") {
+                        oneScreen = false
+                        back()
+                    }
+                    .rise(7, shown: arrived)
+                    Rectangle().frame(height: Theme.Mono.rule)
                 }
-                MonoRow(title: "Liked Music") {
-                    player.playVibe()
-                    back()
-                }
-                .rise(2, shown: arrived)
-                MonoRow(title: "Settings") { SettingsWindow.show(player: player) }
-                    .rise(3, shown: arrived)
-                MonoRow(title: "The old window") {
-                    oneScreen = false
-                    back()
-                }
-                .rise(4, shown: arrived)
             }
-            Rectangle().frame(height: Theme.Mono.rule)
-            Spacer()
+            .scrollIndicators(.never)
         }
+        .onExitCommand(perform: back)
         .task { arrived = true }
     }
 }

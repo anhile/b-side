@@ -77,7 +77,12 @@ Tight tracking on the heavy sizes, wide on the capitals.
 - **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
   capitals' size, bold, so their strokes weigh what the letters' do.
   Never a text character (♥, →, ❚❚): each comes from another font.
-- **Tune** is not built yet.
+- **Tune.** Three lines, each with a word at either end (Calm, Drive)
+  and three stops; a square of ink sits on one. Under them one sentence
+  says what the stops add up to, then the row "Play this".
+- **Lyrics** and **Up next** open from More with the way back on the
+  left and their name on the right. In Lyrics the line being sung is
+  bold, the rest regular: weight, not grey, tells them apart.
 
 **The cover** (`DitheredCover`). The picture is reduced to 164 by 164 dots,
 black or white, by Atkinson dithering, and shown with hard edges at any

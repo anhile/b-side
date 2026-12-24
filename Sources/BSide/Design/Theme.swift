@@ -69,6 +69,8 @@ enum Theme {
 
         static var margin: CGFloat { 22 * scale }
         static var play: CGFloat { 124 * scale }
+        /// The square that marks a stop in Tune.
+        static var knob: CGFloat { 14 * scale }
         /// How small the Play disc is as it comes and goes.
         static let playLeaves: CGFloat = 0.6
         /// Paper around the Play disc where it lies on a cover.

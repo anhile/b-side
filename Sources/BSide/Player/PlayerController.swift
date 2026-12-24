@@ -709,13 +709,75 @@ final class PlayerController: NSObject {
         return true
     }
 
+    /// Three leanings for what fits now, each -1, 0 or 1.
+    struct Tune: Equatable {
+        var energy = 0
+        var novelty = 0
+        var voice = 0
+
+        /// In a sentence, under the stops.
+        var says: String {
+            var parts: [String] = []
+            if energy != 0 { parts.append(energy < 0 ? "calmer" : "with more drive") }
+            if novelty != 0 { parts.append(novelty < 0 ? "by artists you know" : "by artists new to you") }
+            if voice != 0 { parts.append(voice < 0 ? "with words" : "without words") }
+            return parts.isEmpty ? "Your usual for this hour, as it is." : "Your usual for this hour, \(parts.joined(separator: ", "))."
+        }
+
+        /// For the reader of words: the leanings, around the usual artists.
+        func words(around artists: [String]) -> String {
+            var parts: [String] = []
+            if energy != 0 { parts.append(energy < 0 ? "calm, slow, quiet" : "energetic, driving, loud") }
+            if voice != 0 { parts.append(voice < 0 ? "songs with vocals" : "instrumental, without vocals") }
+            return (parts + ["music close to \(artists.joined(separator: ", "))"]).joined(separator: " ")
+        }
+    }
+
+    var tune = Tune()
+
+    /// What fits now, leaned as Tune says. With nothing leaned, the guess itself.
+    func playTuned() {
+        let now = Guess.make(from: ListeningMemory.all())
+        guess = now
+        guard tune != Tune(), !now.artists.isEmpty else { return playGuess() }
+        let mix: VibeSpec.Mix = tune.novelty < 0 ? .familiar : tune.novelty > 0 ? .new : .both
+        EventLog.write("tune\tenergy \(tune.energy), new \(tune.novelty), no words \(tune.voice)")
+        playVibe(from: tune.words(around: PreparedGuess.searched(of: now)), mix: mix, without: tune.voice > 0, name: "Tuned")
+    }
+
+    /// When the sleep timer pauses the music; nil when it is off.
+    private(set) var sleepAt: Date?
+    private var sleepTimer: Timer?
+
+    /// Off, then each of the timer's lengths, then off again.
+    func stepSleepTimer() {
+        let steps = Tuning.sleepMinutes
+        let left = sleepAt.map { $0.timeIntervalSinceNow / 60 } ?? 0
+        let next = steps.first { Double($0) > left + 1 }
+        sleepTimer?.invalidate()
+        sleepTimer = nil
+        sleepAt = nil
+        guard let next else { return EventLog.write("sleep timer\toff") }
+        sleepAt = Date().addingTimeInterval(Double(next) * 60)
+        EventLog.write("sleep timer\t\(next) min")
+        sleepTimer = Timer.scheduledTimer(withTimeInterval: Double(next) * 60, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.sleepAt = nil
+                EventLog.write("sleep timer\tpaused the music")
+                if self.state.isPlaying { self.pause() }
+            }
+        }
+    }
+
     /// Words from the field: read as a vibe's are, and played. Not kept as a tile.
-    func playVibe(from words: String) {
+    func playVibe(from words: String, mix: VibeSpec.Mix = .both, without: Bool = false, name: String? = nil) {
         isLoading = true
         noteBuffering(true)
         startAsked = (Date(), "words")
         Task {
-            let reading = await VibeMaker.read(words, mix: .both)
+            var reading = await VibeMaker.read(words, mix: mix)
+            if without { reading.vocals = .without }
             let found = try? await VibeMaker.find(words, reading: reading, vocals: reading.vocals, search: findSongs)
             guard let found, !found.anchors.isEmpty else {
                 isLoading = false
@@ -725,7 +787,7 @@ final class PlayerController: NSObject {
                 return
             }
             EventLog.write("field\twords, \(found.anchors.count) songs of \(found.artists.count) artists")
-            play(Mood(id: "words", name: reading.name.isEmpty ? words : reading.name,
+            play(Mood(id: "words", name: name ?? (reading.name.isEmpty ? words : reading.name),
                       source: .described(prompt: words, anchors: found.anchors.map(\.videoID))))
         }
     }
@@ -2065,6 +2127,12 @@ final class PlayerController: NSObject {
             } else {
                 prepareGuess()
                 holdRestored()
+            }
+            if let leanings = UserDefaults.standard.string(forKey: Keys.tuneTest)?.split(separator: ",").compactMap({ Int($0) }),
+               leanings.count == 3 {
+                // 0, 1, 2 on the command line: a minus sign there starts another argument.
+                tune = Tune(energy: leanings[0] - 1, novelty: leanings[1] - 1, voice: leanings[2] - 1)
+                playTuned()
             }
             if let wait = UserDefaults.standard.string(forKey: Keys.pressPlay).flatMap(Double.init) {
                 Task {

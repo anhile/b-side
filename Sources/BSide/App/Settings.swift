@@ -50,6 +50,7 @@ enum Keys {
     static let playGuess = "playGuess"           // debug: play what the listening memory says fits now, once the page is ready
     static let keepScratch = "keepScratch"       // debug: a scratch run starts from what the last one left (its last session), not from nothing
     static let skipTwice = "skipTwice"           // debug, with pressPlay: Next twice, a few seconds apart, after Play
+    static let tuneTest = "tuneTest"             // debug: play what fits now leaned as Tune would, "energy,new,no words", each 0 (low end), 1 or 2 (high end)
     static let pressPlay = "pressPlay"           // debug: press the launch screen's Play this many seconds after the page is ready
     static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
     static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold

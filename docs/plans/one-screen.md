@@ -263,6 +263,29 @@ Pause was set larger than its neighbours; the user pointed it out. They
 are SF Symbols now, at the capitals' size and a step heavier, and all
 three words of the row are one size.
 
+Tune and the rest of More (2026-12-24):
+
+- **Tune** (More, Tune): three lines of three stops each, calm to drive,
+  familiar to new, words to no words. "Play this" reads the hour's usual
+  artists again with the leanings as words ("calm, slow, quiet
+  instrumental music close to …"; familiar and new are the reader's
+  known/new mix), finds the songs and plays them. With nothing leaned it
+  is the guess itself. One muted run, calm + new + no words: the Mac's
+  model named Arca, Hammock and two that search did not confirm; Hammock
+  played 8.2 s after it was asked for. That is the slow path on purpose:
+  a reading and a search. Each use is one reading by the vibe server
+  when that is on (10 a month per Mac today), by the Mac's model otherwise.
+- **Lyrics**: the words in the body face, the line being sung in the
+  row's bold; the text follows it, a click on a line seeks there.
+- **Up next**: the queue as rows; a row jumps to its track.
+- **Sleep timer**: its row steps Off, 15, 30, 60 minutes and shows what
+  is left; at the end the music pauses.
+- Seen in snapshots: Tune and More. Not run live: Lyrics, Up next, the
+  sleep timer, dragging a stop.
+- Still missing from the plan: the equalizer (needs a system audio tap
+  and a permission; the user's call), Add to playlist, Welcome and
+  sign-in in the new look, removing the old pages.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

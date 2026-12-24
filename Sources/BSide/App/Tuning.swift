@@ -96,6 +96,10 @@ enum Tuning {
     static let fieldFound = 6
     /// The typing rests this long before a search goes out.
     static let fieldRestSeconds = 0.35
+    /// Rows of Up next in the one-screen look.
+    static let queueShown = 20
+    /// What the sleep timer's row steps through, in minutes; then off.
+    static let sleepMinutes = [15, 30, 60]
     /// This many tracks passed over in a row, and the guess turns to other artists.
     static let skipsToTurn = 2
     /// Next within this many seconds says "not this".
