@@ -83,7 +83,7 @@ does with Apple's model today. So the server only replaces
 | Limit | Where | Starting value |
 |---|---|---|
 | Per IP | Vercel Firewall rate limit rule, or Upstash ratelimit | 10 per 10 minutes |
-| Per install | Upstash, keyed by a random install ID the app makes once | 10 per month |
+| Per install | Upstash, keyed by a random install ID the app makes once | 100 per month (10 until 2026-12-24, raised when Tune and the field began to use readings) |
 | Global per day | Upstash counter of spent cents | $1, so one bad day cannot spend the month |
 | Global per month | AI Gateway budget, hard limit | $20 |
 
