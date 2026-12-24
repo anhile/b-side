@@ -498,7 +498,9 @@ struct PlayingScreen: View {
             progress
             // Like on the left; the three that move through the music in
             // the middle; on the right, what is asked for most from More.
-            HStack(spacing: Theme.Space.s) {
+            // Targets side by side, no gaps: at the window's least width the
+            // middle three and the right three must not meet.
+            HStack(spacing: 0) {
                 MonoIconButton(symbol: player.state.isLiked ? "heart.fill" : "heart", label: player.state.isLiked ? "Liked" : "Like") {
                     player.toggleLike()
                 }
@@ -512,7 +514,7 @@ struct PlayingScreen: View {
             // The outer symbols stand on the margins, not half a target inside them.
             .padding(.horizontal, -Theme.Mono.glyphGap)
             .overlay {
-                HStack(spacing: Theme.Space.m) {
+                HStack(spacing: Theme.Space.xs) {
                     MonoIconButton(symbol: "backward.fill", label: "Previous", large: true) { player.previous() }
                         .disabled(!player.state.hasPrevious)
                     MonoIconButton(symbol: isPlaying ? "pause.fill" : "play.fill", label: isPlaying ? "Pause" : "Play", large: true) {
