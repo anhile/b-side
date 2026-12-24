@@ -222,7 +222,13 @@ struct MonoRow: View {
             .padding(.vertical, Theme.Mono.rowPadding)
             .foregroundStyle(marked ? Theme.Mono.paper : Theme.Mono.ink)
             // The words keep their place; the ink reaches past them into the margin.
-            .background { (marked ? Theme.Mono.ink : Theme.Mono.paper).padding(.horizontal, -Theme.Mono.rowBleed) }
+            // It also covers the rule of the row below, which is narrower
+            // than the ink and would notch its lower corners.
+            .background {
+                (marked ? Theme.Mono.ink : Theme.Mono.paper)
+                    .padding(.horizontal, -Theme.Mono.rowBleed)
+                    .padding(.bottom, marked ? -Theme.Mono.rule : 0)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(RowStyle())
@@ -230,6 +236,7 @@ struct MonoRow: View {
         .onHover { hovering = $0 }
         .animation(.spring(duration: Theme.Motion.buttonSpring, bounce: Theme.Motion.buttonBounce), value: hovering)
         .animation(.easeOut(duration: Theme.Motion.buttonDown), value: marked)
+        .zIndex(marked ? 1 : 0) // over the row below, whose paper would cover that
         .pointingHand()
     }
 
