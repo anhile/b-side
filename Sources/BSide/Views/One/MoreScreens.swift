@@ -14,7 +14,8 @@ private struct PanelHeader: View {
     var body: some View {
         HStack {
             MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
-            Spacer()
+                .fixedSize() // a long title gives way, not the way back
+            Spacer(minLength: Theme.Space.m)
             MonoCap(title)
         }
         .padding(.bottom, Theme.Space.xs)

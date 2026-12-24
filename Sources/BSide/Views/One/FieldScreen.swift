@@ -44,7 +44,8 @@ struct FieldScreen: View {
         let needle = words.lowercased()
         func fits(_ name: String) -> Bool { needle.isEmpty || name.lowercased().contains(needle) }
         var rows: [Row] = []
-        for playlist in player.playlists.filter({ fits($0.title) }).prefix(needle.isEmpty ? Tuning.fieldOwnShown : Tuning.fieldOwnFound) {
+        // Liked Music is the row of that name below, shuffled: not twice.
+        for playlist in player.playlists.filter({ fits($0.title) && $0.id != Tuning.likedMusicID }).prefix(needle.isEmpty ? Tuning.fieldOwnShown : Tuning.fieldOwnFound) {
             rows.append(Row(id: "own " + playlist.id, title: playlist.title, value: "Yours") { player.play(playlist) })
         }
         if !needle.isEmpty {
@@ -67,8 +68,13 @@ struct FieldScreen: View {
     }
 
     private func take() {
-        guard !words.isEmpty, player.lastSearch?.query == words, player.searchState == .loaded else { return }
-        found = player.searchResults
+        guard !words.isEmpty, player.lastSearch?.query == words else { return }
+        switch player.searchState {
+        case .loaded: found = player.searchResults
+        // No answer for these words: the rows of other words must not stand for them.
+        case .failed: found = []
+        default: break
+        }
     }
 
     private func clear() {
@@ -106,7 +112,11 @@ struct FieldScreen: View {
             HStack {
                 MonoWordButton(title: "Back", symbol: "arrow.left", action: back)
                 Spacer()
-                if searching { MonoCap("Searching").transition(.opacity) }
+                if searching {
+                    MonoCap("Searching").transition(.opacity)
+                } else if !words.isEmpty, case .failed = player.searchState {
+                    MonoCap("Search did not answer").transition(.opacity)
+                }
             }
             .padding(.bottom, Theme.Space.xs)
             HStack(spacing: Theme.Space.s) {
@@ -158,18 +168,27 @@ struct FieldScreen: View {
             .frame(height: Theme.Mono.key, alignment: .leading)
                 .padding(.bottom, Theme.Space.s)
                 .rise(1, shown: arrived)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        MonoRow(title: row.title, value: row.value, marked: index == marked) {
-                            row.run()
-                            back()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            MonoRow(title: row.title, value: row.value, marked: index == marked) {
+                                row.run()
+                                back()
+                            }
+                            .id(index)
                         }
+                        Rectangle().frame(height: Theme.Mono.rule)
                     }
-                    Rectangle().frame(height: Theme.Mono.rule)
                 }
+                .scrollIndicators(.never)
+                // The list follows the mark: the arrows never take it out of sight.
+                .onChange(of: marked) {
+                    withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }
+                }
+                // New words start from the top, wherever the list was scrolled to.
+                .onChange(of: words) { proxy.scrollTo(0, anchor: .top) }
             }
-            .scrollIndicators(.never)
             .rise(2, shown: arrived)
         }
         .animation(.easeOut(duration: Theme.Mono.controls), value: searching)
@@ -181,6 +200,8 @@ struct FieldScreen: View {
             submitWaits = false
             if words.isEmpty { found = [] }
         }
+        // Rows went away under the mark: it stays on the last one.
+        .onChange(of: rows.count) { marked = min(marked, max(rows.count - 1, 0)) }
         .onChange(of: player.searchResults) { take() }
         .onChange(of: player.searchState) { take() }
         .onChange(of: searching) {
