@@ -70,7 +70,14 @@ Tight tracking on the heavy sizes, wide on the capitals.
   music lives here (the speaker, what fits now, the track the guess
   replaced, Liked Music, Settings), and each row will also be found by
   typing in the field.
-- **Tune** and **the field** are not built yet.
+- **The field** (Find, or ⌘K). One line to type in, in the title's face,
+  and rows under it as in More: own playlists, what search found, the
+  actions, and "Music for “words”" last. The row Return would play is
+  inverted; the arrows move it.
+- **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
+  capitals' size, bold, so their strokes weigh what the letters' do.
+  Never a text character (♥, →, ❚❚): each comes from another font.
+- **Tune** is not built yet.
 
 **The cover** (`DitheredCover`). The picture is reduced to 164 by 164 dots,
 black or white, by Atkinson dithering, and shown with hard edges at any

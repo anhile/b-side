@@ -55,6 +55,11 @@ enum Theme {
         /// Small capitals in the fixed-width face: times, labels, keys.
         static var cap: Font { .system(size: 11.5 * scale, weight: .medium, design: .monospaced) }
         static var control: Font { .system(size: 15 * scale, weight: .medium, design: .monospaced) }
+        /// A symbol next to small capitals: their size, a step heavier, so
+        /// its strokes weigh what the letters' do.
+        static var glyph: Font { .system(size: 11 * scale, weight: .bold) }
+        /// Between a symbol and its word.
+        static var glyphGap: CGFloat { 6 * scale }
         static let statementTracking: CGFloat = -1.6
         static let titleTracking: CGFloat = -0.5
         static let capTracking: CGFloat = 0.7

@@ -243,6 +243,26 @@ Steps 5 and 6 (2026-12-24):
 - Not checked: `bside://now` (not sent to the user's running player),
   the five-minute check across a change of hour, the Play key itself.
 
+The field (2026-12-24):
+
+- Find on the playing screen, or ⌘K, opens one line to type in. Empty,
+  it lists the listener's own playlists, What fits now and Liked Music.
+  Typed into, it shows own playlists by name, YouTube Music's search
+  (songs, artists, albums, playlists; asked when the typing rests for
+  0.35 s), the actions whose names match, and last "Music for “words”",
+  which reads the words as a vibe's are and plays what it finds.
+- Return plays the marked row (the first, unless the arrows moved it);
+  pressed while the search is out, it waits for the answer. Esc goes back.
+- An artist plays as one of their songs with its radio after it.
+- Seen in snapshots only. Not run live: typing, the search rows, the
+  arrows, an artist, words for a mood.
+
+The symbols next to words (heart, pause, arrows) were text characters
+from whatever font had them, each with its own weight and height, and
+Pause was set larger than its neighbours; the user pointed it out. They
+are SF Symbols now, at the capitals' size and a step heavier, and all
+three words of the row are one size.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

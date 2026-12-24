@@ -88,6 +88,14 @@ enum Tuning {
     static let sameTrackMinutes: Double = 30
     /// While nothing plays, the guess is looked at again this often, window or no window.
     static let guessCheckSeconds: Double = 300
+    // The field of the one-screen look.
+    /// Own playlists listed while nothing is typed, and found by name.
+    static let fieldOwnShown = 7
+    static let fieldOwnFound = 3
+    /// Rows from YouTube Music's search.
+    static let fieldFound = 6
+    /// The typing rests this long before a search goes out.
+    static let fieldRestSeconds = 0.35
     /// This many tracks passed over in a row, and the guess turns to other artists.
     static let skipsToTurn = 2
     /// Next within this many seconds says "not this".

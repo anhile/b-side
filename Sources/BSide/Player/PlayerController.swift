@@ -709,6 +709,45 @@ final class PlayerController: NSObject {
         return true
     }
 
+    /// Words from the field: read as a vibe's are, and played. Not kept as a tile.
+    func playVibe(from words: String) {
+        isLoading = true
+        noteBuffering(true)
+        startAsked = (Date(), "words")
+        Task {
+            let reading = await VibeMaker.read(words, mix: .both)
+            let found = try? await VibeMaker.find(words, reading: reading, vocals: reading.vocals, search: findSongs)
+            guard let found, !found.anchors.isEmpty else {
+                isLoading = false
+                noteBuffering(false)
+                startAsked = nil
+                problem = "Nothing was found for “\(words)”."
+                return
+            }
+            EventLog.write("field\twords, \(found.anchors.count) songs of \(found.artists.count) artists")
+            play(Mood(id: "words", name: reading.name.isEmpty ? words : reading.name,
+                      source: .described(prompt: words, anchors: found.anchors.map(\.videoID))))
+        }
+    }
+
+    /// An artist from the field: one of their songs, and its radio after it.
+    func playArtist(named name: String) {
+        isLoading = true
+        noteBuffering(true)
+        startAsked = (Date(), "artist")
+        Task {
+            let songs = (try? await findSongs(name)) ?? []
+            guard let song = songs.first(where: { $0.subtitle.localizedCaseInsensitiveContains(name) }) ?? songs.first else {
+                isLoading = false
+                noteBuffering(false)
+                startAsked = nil
+                problem = "Nothing of \(name) was found."
+                return
+            }
+            load(PlayTarget(videoID: song.videoID, listID: nil), from: .radio(name), startAt: nil)
+        }
+    }
+
     /// From the list of everything else: what fits the hour, started anew.
     func playGuess() {
         let now = Guess.make(from: ListeningMemory.all())
