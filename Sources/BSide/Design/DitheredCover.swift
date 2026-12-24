@@ -10,17 +10,19 @@ struct DitheredCover: View {
     var moving = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var picture: (url: URL, grey: [Float], since: Date)?
+    /// `calm`: a cover whose dots would all change places with every
+    /// breath; it stands, so it does not flicker.
+    @State private var picture: (url: URL, grey: [Float], since: Date, calm: Bool)?
     /// The reveal has run, so a cover that stands needs no more frames.
     @State private var settled = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: Tuning.coverFrameSeconds, paused: settled && !(moving && !reduceMotion))) { context in
+        TimelineView(.animation(minimumInterval: Tuning.coverFrameSeconds, paused: settled && !(moving && !reduceMotion && picture?.calm != true))) { context in
             ZStack {
                 Rectangle().strokeBorder(Theme.Mono.ink, lineWidth: Theme.Mono.rule)
                 if let picture, picture.url == url,
                    let image = Dither.image(picture.grey, at: context.date, since: picture.since,
-                                            moving: moving && !reduceMotion, reveal: !reduceMotion) {
+                                            moving: moving && !reduceMotion && !picture.calm, reveal: !reduceMotion) {
                     Image(decorative: image, scale: 1)
                         .interpolation(.none)
                         .resizable()
@@ -31,7 +33,11 @@ struct DitheredCover: View {
         .task(id: url) {
             settled = false
             guard let url, let image = await ArtworkLoader.image(for: url.withoutBars), !Task.isCancelled else { return }
-            picture = (url, Dither.grey(image), Date())
+            let grey = Dither.grey(image)
+            let restless = Dither.restlessness(grey)
+            EventLog.write(String(format: "cover\t%.0f%% of the dots move with a breath%@", restless * 100,
+                                  restless > Tuning.coverRestlessLimit ? ", it stands" : ""))
+            picture = (url, grey, Date(), restless > Tuning.coverRestlessLimit)
             try? await Task.sleep(for: .seconds(Tuning.coverRevealSeconds + 0.1))
             if !Task.isCancelled { settled = true }
         }
@@ -83,6 +89,27 @@ enum Dither {
             lift -= 255 * (1 - shown) * (1 - shown)
         }
 
+        let dots = dots(grey, lift: lift, band: band)
+        guard let provider = CGDataProvider(data: Data(dots) as CFData) else { return nil }
+        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side,
+                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider,
+                       decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+
+    /// The share of the dots, 0 to 1, that change when the picture is lit
+    /// a little more, as it is from one moment of a breath to the next. A photograph keeps most of them; a
+    /// flat or finely patterned cover redraws nearly all, which the eye
+    /// reads as flicker.
+    static func restlessness(_ grey: [Float]) -> Float {
+        guard grey.count == side * side else { return 0 }
+        let light = dots(grey, lift: Tuning.coverRestlessStep, band: nil)
+        let dark = dots(grey, lift: 0, band: nil)
+        var changed = 0
+        for index in 0..<light.count where light[index] != dark[index] { changed += 1 }
+        return Float(changed) / Float(light.count)
+    }
+
+    private static func dots(_ grey: [Float], lift: Float, band: (rows: Range<Int>, shift: Int)?) -> [UInt8] {
         var work = [Float](repeating: 0, count: side * side)
         for y in 0..<side {
             let shift = band.map { $0.rows.contains(y) ? $0.shift : 0 } ?? 0
@@ -108,10 +135,7 @@ enum Dither {
                 if y + 2 < side { work[index + 2 * side] += error }
             }
         }
-        guard let provider = CGDataProvider(data: Data(dots) as CFData) else { return nil }
-        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: side,
-                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider,
-                       decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        return dots
     }
 
     /// The same numbers for the same seed, so a band keeps its place while it shows.

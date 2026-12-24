@@ -49,6 +49,10 @@ enum Tuning {
     static let coverFrameSeconds: Double = 1.0 / 30
     /// It breathes: lighter and darker by this much (of 255), this slowly.
     static let coverBreath: Float = 6
+    /// A cover stands still when a breath would move more than this share of its dots.
+    static let coverRestlessLimit: Float = 0.28
+    /// The little more light that share is measured with: about a third of a second of a breath.
+    static let coverRestlessStep: Float = 1
     static let coverBreathSeconds: Double = 16.3
     /// Now and then a band of rows slides aside by a dot or two and back.
     static let coverBandEverySeconds: Double = 5.5
