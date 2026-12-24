@@ -55,13 +55,10 @@ struct PlayerWindow: View {
                 // traffic lights' line, at the margin the page keeps.
                 .overlay(alignment: .trailing) {
                     if oneScreen, !player.coversPages {
-                        HStack(spacing: Theme.Space.s) {
-                            MonoWordButton(title: "Find") { NotificationCenter.default.post(name: .showField, object: nil) }
+                        HStack(spacing: Theme.Space.m) {
+                            MonoWordButton(title: "Find", symbol: "magnifyingglass") { NotificationCenter.default.post(name: .showField, object: nil) }
                                 .help("Find music (⌘K)")
-                            // The dot of the line under the cover: two
-                            // words, not one phrase.
-                            MonoCap("·").accessibilityHidden(true)
-                            MonoWordButton(title: "More") { NotificationCenter.default.post(name: .showMore, object: nil) }
+                            MonoWordButton(title: "More", symbol: "ellipsis") { NotificationCenter.default.post(name: .showMore, object: nil) }
                         }
                         .foregroundStyle(Theme.Mono.ink)
                         .padding(.trailing, Theme.Mono.margin)
