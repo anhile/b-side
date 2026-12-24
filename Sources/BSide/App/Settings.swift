@@ -11,6 +11,7 @@ enum Keys {
     static let guest = "guest"                   // chose to use B-Side without signing in
     static let notifyTrack = "notifyTrack"       // a notification when the next track starts
     static let menuBarTrack = "menuBarTrack"     // the track's name next to the record in the menu bar
+    static let playOnOpen = "playOnOpen"         // one screen: opening B-Side yourself starts the music
     static let oneScreen = "oneScreen"           // the one-screen look, while it is being built (docs/plans/one-screen.md)
     static let bluetoothOutputs = "bluetoothOutputs" // asked to see paired Bluetooth devices in Sound Output
     static let playlistOrder = "playlistOrder"   // the user's order of the playlists, by ID
@@ -48,6 +49,7 @@ enum Keys {
     static let memoryTest = "memoryTest"         // debug, scratch runs only: a made-up hour of listening through the memory, logged
     static let playGuess = "playGuess"           // debug: play what the listening memory says fits now, once the page is ready
     static let keepScratch = "keepScratch"       // debug: a scratch run starts from what the last one left (its last session), not from nothing
+    static let skipTwice = "skipTwice"           // debug, with pressPlay: Next twice, a few seconds apart, after Play
     static let pressPlay = "pressPlay"           // debug: press the launch screen's Play this many seconds after the page is ready
     static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
     static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold

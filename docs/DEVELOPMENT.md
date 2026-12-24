@@ -107,6 +107,7 @@ exist only as arguments:
 | `-oneScreen YES` | The one-screen look, also in a `-scratch` run |
 | `-playGuess YES` | Plays what the listening memory says fits now, once the page is ready |
 | `-keepScratch YES` | A scratch run starts from what the last one left, its last session too: for trying what a relaunch does |
+| `-skipTwice YES` | With `-pressPlay`: Next twice, four seconds apart, after Play: the guess should turn to another artist |
 | `-pressPlay 12` | Presses the launch screen's Play this many seconds after the page is ready: with `-oneScreen YES`, the log then says how long the music took (`start`) |
 | `-guessTest YES` | Writes to the event log what the listening memory would put on at each part of a weekday and of a weekend day. With `-scratch`, the memory is a copy made from the event log |
 | `-memoryTest YES` | With `-scratch` only: a made-up hour of listening goes through the memory; the event log shows what was kept |

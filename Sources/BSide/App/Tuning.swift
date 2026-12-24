@@ -86,6 +86,10 @@ enum Tuning {
     static let guessPreparedHours: Double = 24
     /// Paused longer than this, Play starts what fits the hour now, not the old track.
     static let sameTrackMinutes: Double = 30
+    /// While nothing plays, the guess is looked at again this often, window or no window.
+    static let guessCheckSeconds: Double = 300
+    /// This many tracks passed over in a row, and the guess turns to other artists.
+    static let skipsToTurn = 2
     /// Next within this many seconds says "not this".
     static let passedOverSeconds: Double = 30
     static let passedOverPenaltyMinutes: Double = 1

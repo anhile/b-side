@@ -232,6 +232,12 @@ final class PlayerController: NSObject {
         guard !started else { return }
         started = true
         EventLog.write("launch")
+        guessTimer = Timer.scheduledTimer(withTimeInterval: Tuning.guessCheckSeconds, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.pageReady, !self.state.isPlaying else { return }
+                self.prepareGuess()
+            }
+        }
 
         let configuration = WKWebViewConfiguration()
         configuration.userContentController = contentController
@@ -373,7 +379,10 @@ final class PlayerController: NSObject {
                 // whether this is a start in the menu bar.
                 MainWindow.whenLaunched { [weak self] inMenuBar in
                     guard let self, self.phase == .starting, self.pendingTarget == nil else { return }
-                    if inMenuBar {
+                    self.startedInMenuBar = inMenuBar
+                    // One screen keeps a track ready even in the menu bar:
+                    // the Play key is then as quick as the window's Play.
+                    if inMenuBar, !Settings.bool(Keys.oneScreen) {
                         self.phase = .asleep
                         EventLog.write("page deferred until Play or the window")
                     } else {
@@ -662,6 +671,12 @@ final class PlayerController: NSObject {
     /// Set when a pause has lasted long enough for a new guess to take the track's place.
     private var staleSince: Date?
     private var staleTimer: Timer?
+    private var guessTimer: Timer?
+    private var startedInMenuBar = false
+    private var playedOnOpen = false
+    /// Tracks of the guess passed over one after another, and whose they were.
+    private var quickSkips = 0
+    private var passedArtists: Set<String> = []
     /// The last session's track, kept aside while the guess waits in its place.
     private var setAside: (state: PlayerState, target: PlayTarget, position: Double, source: PlaySource?)?
     /// When music was asked for and how, until it sounds: for the log.
@@ -672,6 +687,26 @@ final class PlayerController: NSObject {
     var continueTitle: String? {
         if let setAside { return setAside.state.title }
         return nil
+    }
+
+    /// Next on a track of the guess that has barely begun says "not this".
+    /// Said twice in a row, the guess turns: a song of an artist not
+    /// passed over yet starts, with its own radio after it.
+    private func turnGuess() -> Bool {
+        guard Settings.bool(Keys.oneScreen), source == .mood(Guess.moodID), hasTrack, !isCued, unloaded == nil,
+              position(at: Date()) < Tuning.passedOverSeconds else {
+            quickSkips = 0
+            return false
+        }
+        quickSkips += 1
+        passedArtists.insert(state.artist)
+        if let seed = prepared?.songs.first(where: { $0.videoID == currentRadio }) { passedArtists.insert(seed.artist) }
+        guard quickSkips >= Tuning.skipsToTurn,
+              let song = prepared?.songs.filter({ !passedArtists.contains($0.artist) }).randomElement() else { return false }
+        quickSkips = 0
+        EventLog.write("guess\tturned after \(Tuning.skipsToTurn) passed over, to \(song.artist)")
+        load(PlayTarget(videoID: song.videoID, listID: nil), from: .mood(Guess.moodID), startAt: nil)
+        return true
     }
 
     /// From the list of everything else: what fits the hour, started anew.
@@ -973,6 +1008,7 @@ final class PlayerController: NSObject {
     /// track after (or before) it.
     func next() {
         ListeningMemory.shared.nextAsked()
+        if turnGuess() { return }
         isCued = false
         if unloaded != nil { skipAfterLoad = 1; play() } else { bridge.call("next") }
     }
@@ -1682,6 +1718,7 @@ final class PlayerController: NSObject {
         case .next: next()
         case .previous: previous()
         case .vibe: playVibe()
+        case .now: playGuess()
         case .show:
             MainWindow.show()
         case .like:
@@ -1996,6 +2033,12 @@ final class PlayerController: NSObject {
                     EventLog.write("test\tPlay pressed, \(isCued ? "a track is ready" : "nothing ready")")
                     // What the disc on the cover does, or the launch screen's Play.
                     if hasTrack { togglePlayPause() } else if let guess { play(guess) } else { playVibe() }
+                    guard UserDefaults.standard.bool(forKey: Keys.skipTwice) else { return }
+                    for _ in 0..<2 {
+                        try? await Task.sleep(for: .seconds(4))
+                        EventLog.write("test\tNext pressed on \(state.artist)")
+                        next()
+                    }
                 }
             }
             if let pages = Settings.defaults.string(forKey: Keys.browseTest) {
@@ -2055,6 +2098,14 @@ final class PlayerController: NSObject {
                 // A notice, not a problem: a problem takes the strip's place.
                 show(notice: "The like could not be saved.")
             }
+        case "cued":
+            EventLog.write("\(kind)\t\(detail)")
+            // "Play when B-Side opens": once, and not at login or in the menu bar.
+            if !playedOnOpen, !startedInMenuBar, isCued, Settings.bool(Keys.playOnOpen), Settings.bool(Keys.oneScreen) {
+                playedOnOpen = true
+                play()
+            }
+            playedOnOpen = true
         default:
             EventLog.write("\(kind)\t\(detail)")
         }

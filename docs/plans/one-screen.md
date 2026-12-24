@@ -217,6 +217,32 @@ Steps 3 and 4 (2026-12-24, the user confirmed 1 and 2 work with sound):
   the 30-minute timer in a running app, "Continue" from More, and all of
   it with sound.
 
+Steps 5 and 6 (2026-12-24):
+
+- With one screen on, a start in the menu bar (at login, or
+  `-startHidden`) loads the page and holds a track too, so the Play key,
+  the menu bar's Play, the widget and Raycast's Play/Pause start music
+  as fast as the window does. The old look still waits for the first
+  Play before it loads anything. "Open at login" was already in
+  Settings.
+- The guess is looked at again every five minutes while nothing plays,
+  window or no window, so a track held since the morning is not what
+  the evening's Play starts.
+- `bside://now` plays what fits the hour, anew. Not in the Raycast
+  extension yet: that waits for its Store review.
+- Settings, Appearance, "Play when B-Side opens" (off by default, shown
+  with one screen on): the held track starts by itself when the app is
+  opened by hand, never at login.
+- Next on a track of the guess in its first 30 seconds counts as "not
+  this". Twice in a row, the guess turns: a song of an artist not passed
+  over yet starts, with its own radio.
+- Muted runs: a menu-bar start held a track 2 s after launch and stayed
+  silent with "Play when B-Side opens" on; opened by hand with it on,
+  music 2 s after launch; two Nexts 4 s apart on Maduk turned to
+  Oxxxymiron, music 0.84 s later.
+- Not checked: `bside://now` (not sent to the user's running player),
+  the five-minute check across a change of hour, the Play key itself.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)
