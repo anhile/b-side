@@ -55,6 +55,7 @@ enum Keys {
     static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
     static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold
     static let searchTest = "searchTest"         // debug: search these words, all kinds, once the page is ready, and log it
+    static let wordsTest = "wordsTest"           // debug: play music for these words, as the field's mood row does, once the page is ready
     static let freshStart = "freshStart"         // debug: a first launch: scratch settings and a web store with no cookies
     static let updateFeed = "updateFeed"         // debug: read this appcast once at launch, show nothing, and log what it offers
 }

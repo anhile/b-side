@@ -96,6 +96,13 @@ enum Tuning {
     static let fieldFound = 6
     /// The typing rests this long before a search goes out.
     static let fieldRestSeconds = 0.35
+    /// The field takes words for a mood, not a name, when there are this
+    /// many of them, or one of these is among them.
+    static let fieldMoodWords = 5
+    static let fieldMoodCues: Set<String> = [
+        "music", "songs", "mood", "vibe", "something",
+        "музыка", "музыку", "музыки", "песни", "для", "под", "вайб", "настроение", "нибудь",
+    ]
     /// Rows of Up next in the one-screen look.
     static let queueShown = 20
     /// What the sleep timer's row steps through, in minutes; then off.

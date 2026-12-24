@@ -377,6 +377,10 @@ struct PlayingScreen: View {
 
     private var sourceLine: String {
         if case .ready(let guess) = preview { return guess.cap() }
+        // What went wrong, or that music is being found, is said here:
+        // with a track on, nothing else on the screen would show it.
+        if let problem = player.problem { return problem }
+        if player.isLoading, player.hasTrack { return "Finding the music" }
         return player.sourceLine
     }
 
@@ -404,7 +408,10 @@ struct PlayingScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
             // Where this music comes from; its room is kept when it is empty.
-            MonoCap(sourceLine.isEmpty ? " " : sourceLine)
+            Text((sourceLine.isEmpty ? " " : sourceLine).uppercased())
+                .font(Theme.Mono.cap)
+                .tracking(Theme.Mono.capTracking)
+                .lineLimit(2) // a problem can take two
                 .padding(.top, Theme.Space.s)
                 .id(sourceLine)
                 .transition(.opacity)

@@ -114,6 +114,7 @@ exist only as arguments:
 | `-memoryTest YES` | With `-scratch` only: a made-up hour of listening goes through the memory; the event log shows what was kept |
 | `-browseTest FEmusic_history,FEmusic_home` | Asks YouTube Music for these pages once the player page is ready; the event log says how much each holds and names its shelves |
 | `-searchTest <words>` | Searches the words, all kinds, once the page is ready; the event log says how many of each kind came back |
+| `-wordsTest <words>` | Plays music for the words, as the field's mood row does, once the page is ready; read the `vibe`, `field` and `start` lines |
 | `-signOutTest YES` | With `-freshStart` only (never the real session): signs out once the page is ready, to follow the sign-out in the event log |
 | `-signIn YES` | Opens the sign-in panel once the page is ready, when signed out; with `-captureTo` the panel is written too (`tNNN-signin.png`) |
 | `-ApplePersistenceIgnoreState YES` | macOS: skips the "restore windows?" prompt after a killed run |

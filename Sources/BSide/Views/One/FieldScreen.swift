@@ -44,6 +44,10 @@ struct FieldScreen: View {
         let needle = words.lowercased()
         func fits(_ name: String) -> Bool { needle.isEmpty || name.lowercased().contains(needle) }
         var rows: [Row] = []
+        let mood = Row(id: "mood", title: "Music for “\(words)”", value: "Mood") { player.playVibe(from: words) }
+        // Words that describe a moment are a mood before they are a search.
+        let describes = Self.describes(needle)
+        if describes { rows.append(mood) }
         // Liked Music is the row of that name below, shuffled: not twice.
         for playlist in player.playlists.filter({ fits($0.title) && $0.id != Tuning.likedMusicID }).prefix(needle.isEmpty ? Tuning.fieldOwnShown : Tuning.fieldOwnFound) {
             rows.append(Row(id: "own " + playlist.id, title: playlist.title, value: "Yours") { player.play(playlist) })
@@ -61,10 +65,17 @@ struct FieldScreen: View {
         for (name, run) in actions where fits(name) && (!needle.isEmpty || name != "Settings") {
             rows.append(Row(id: "do " + name, title: name, value: "→", run: run))
         }
-        if !needle.isEmpty {
-            rows.append(Row(id: "mood", title: "Music for “\(words)”", value: "Mood") { player.playVibe(from: words) })
-        }
+        if !needle.isEmpty, !describes { rows.append(mood) }
         return rows
+    }
+
+    /// Whether the words read as a description ("music for dota", "что-нибудь
+    /// спокойное под дождь") and not as a name: a word that says so, or
+    /// more words than names tend to have.
+    private static func describes(_ needle: String) -> Bool {
+        let tokens = needle.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard tokens.count > 1 else { return false }
+        return tokens.count >= Tuning.fieldMoodWords || tokens.contains(where: Tuning.fieldMoodCues.contains)
     }
 
     private func take() {
@@ -96,11 +107,12 @@ struct FieldScreen: View {
     }
 
     private func submit() {
-        if searching {
+        let rows = rows
+        // A mood needs no search result: it does not wait for one.
+        if searching, !(rows.indices.contains(marked) && rows[marked].id == "mood") {
             submitWaits = true
             return
         }
-        let rows = rows
         guard rows.indices.contains(marked) else { return }
         rows[marked].run()
         back()

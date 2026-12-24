@@ -89,6 +89,9 @@ Tight tracking on the heavy sizes, wide on the capitals.
   YouTube Music puts first (an artist, when the words mean one) is first. A cross at the field's end, and Esc,
   empty the field; Esc in an empty field goes back.
   The list scrolls with the mark, and starts from the top for new words.
+  Words that describe a moment ("music for…", five words or more) put
+  "Music for “words”" first, so Return plays the mood, not a song that
+  happens to be named so.
 - **More** takes the same keys: the arrows mark a row, Return opens it,
   Esc goes back. No row is marked until an arrow is pressed.
 - **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the

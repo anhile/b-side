@@ -784,6 +784,7 @@ final class PlayerController: NSObject {
                 noteBuffering(false)
                 startAsked = nil
                 problem = "Nothing was found for “\(words)”."
+                EventLog.write("field\twords, nothing found")
                 return
             }
             EventLog.write("field\twords, \(found.anchors.count) songs of \(found.artists.count) artists")
@@ -2169,6 +2170,7 @@ final class PlayerController: NSObject {
                 }
             }
             if let words = Settings.defaults.string(forKey: Keys.searchTest) { search(words, kind: .all) }
+            if let words = UserDefaults.standard.string(forKey: Keys.wordsTest) { playVibe(from: words) }
             if Settings.bool(Keys.signIn), !signingIn, account == .signedOut { showSignIn() }
             // Never with the real session: only a first launch's store in memory.
             if Settings.isFreshStart, Settings.bool(Keys.signOutTest), !Self.signedOutForTest {
