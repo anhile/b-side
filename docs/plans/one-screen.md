@@ -286,6 +286,19 @@ Tune and the rest of More (2026-12-24):
   and a permission; the user's call), Add to playlist, Welcome and
   sign-in in the new look, removing the old pages.
 
+First screens and Add to playlist (2026-12-24):
+
+- With one screen on, the wait for the player page ("Hello." / "Welcome
+  back." / "Not connected.", Try again) and the signed-out screen ("One
+  button. Your music.", Sign in with Google, Continue as a guest) are in
+  ink on paper too. The sign-in itself is still Google's page in its panel.
+- More, Add to playlist: the listener's own playlists; a row adds the
+  track that plays and then says Added.
+- Seen in snapshots: sign-in and welcome. Not run live: either of them
+  (the user is signed in), Add to playlist.
+- Left: the equalizer (the user's call), and removing the old pages,
+  which also means the one-screen look becoming the default.
+
 ## 5. Open questions
 
 - Is the first guess read on the server (10 a month for each Mac today)

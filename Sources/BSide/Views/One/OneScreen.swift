@@ -49,16 +49,15 @@ struct OneScreen: View {
             case .panel(.lyrics):
                 OneLyricsScreen(back: { panel = .more })
                     .transition(.opacity)
+            case .panel(.playlists):
+                OnePlaylistsScreen(back: { panel = .more })
+                    .transition(.opacity)
             case .panel(.queue):
                 OneQueueScreen(back: { panel = .more }, done: { panel = nil })
                     .transition(.opacity)
             }
         }
-        .padding(.horizontal, Theme.Mono.margin)
-        .padding(.bottom, Theme.Mono.margin)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(Theme.Mono.ink)
-        .background(Theme.Mono.paper)
+        .modifier(OnePage())
         .animation(.easeInOut(duration: Theme.Motion.page), value: shown)
         .onReceive(NotificationCenter.default.publisher(for: .showField)) { _ in panel = .field }
         .task {
@@ -68,6 +67,19 @@ struct OneScreen: View {
                 try? await Task.sleep(for: .seconds(60))
             }
         }
+    }
+}
+
+/// The page every screen of the look is set on: paper to the window's
+/// edges, ink, the one margin.
+struct OnePage: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Theme.Mono.margin)
+            .padding(.bottom, Theme.Mono.margin)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(Theme.Mono.ink)
+            .background(Theme.Mono.paper)
     }
 }
 
@@ -508,6 +520,8 @@ struct MoreScreen: View {
                         .rise(2, shown: arrived)
                     MonoRow(title: "Up next") { open(.queue) }
                         .rise(3, shown: arrived)
+                    MonoRow(title: "Add to playlist") { open(.playlists) }
+                        .rise(4, shown: arrived)
                     TimelineView(.everyMinute) { _ in
                         MonoRow(title: "Sleep timer", value: sleep) { player.stepSleepTimer() }
                     }

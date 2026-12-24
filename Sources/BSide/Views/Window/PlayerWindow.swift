@@ -57,11 +57,15 @@ struct PlayerWindow: View {
                 .zIndex(1)
             ZStack {
                 if player.showsWelcome {
-                    WelcomeScreen()
-                        .transition(.opacity)
+                    Group {
+                        if oneScreen { OneWelcomeScreen().modifier(OnePage()) } else { WelcomeScreen() }
+                    }
+                    .transition(.opacity)
                 } else if player.showsSignIn {
-                    SignInScreen()
-                        .transition(.opacity)
+                    Group {
+                        if oneScreen { OneSignInScreen().modifier(OnePage()) } else { SignInScreen() }
+                    }
+                    .transition(.opacity)
                 } else if oneScreen {
                     OneScreen(windowVisible: windowVisible)
                         .transition(.opacity)
@@ -101,10 +105,10 @@ struct PlayerWindow: View {
         }
         .background {
             // The sign-in screen's wash runs on under the title bar.
-            if player.showsSignIn { SignInScreen.wash.transition(.opacity) }
+            if player.showsSignIn, !oneScreen { SignInScreen.wash.transition(.opacity) }
         }
         .animation(.easeInOut(duration: Theme.Motion.page), value: player.showsSignIn)
-        .background(oneScreen && !player.coversPages ? Theme.Mono.paper : Theme.Colors.bg)
+        .background(oneScreen ? Theme.Mono.paper : Theme.Colors.bg)
         .coordinateSpace(name: "window")
         .onPreferenceChange(TintBottomKey.self) { tintBottom = $0; Self.lastTintBottom = $0 / Theme.scale }
         .ignoresSafeArea(edges: .top)

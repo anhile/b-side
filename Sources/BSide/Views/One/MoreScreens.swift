@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What opens from the list of everything else.
 enum OnePanel: Equatable {
-    case more, field, tune, lyrics, queue
+    case more, field, tune, lyrics, queue, playlists
 }
 
 /// The top of a screen that was opened from another: the way back, and
