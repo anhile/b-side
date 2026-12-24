@@ -95,6 +95,11 @@ Tight tracking on the heavy sizes, wide on the capitals.
   happens to be named so.
 - **More** takes the same keys: the arrows mark a row, Return opens it,
   Esc goes back. No row is marked until an arrow is pressed.
+- **The icon** (since 2026-12-24) is in the same two colours: a black
+  field, the white band of the record's sleeve across it, and a white
+  dot, the record's label. A stroke and a full stop, as the author's own
+  mark is. Drawn in `icons/AppIcon.svg`; every size is rendered from it.
+  The palette of the old window below was taken from the icon before it.
 - **Under the track**, with the pointer over the window or the music
   paused: Like at the left margin; Previous, Play or Pause and Next
   together in the middle, a size larger; Lyrics, Up next and Speaker at
