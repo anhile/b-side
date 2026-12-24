@@ -136,7 +136,7 @@ struct OnePlaylistsScreen: View {
                         Rectangle().frame(height: Theme.Mono.rule)
                     }
                 }
-                .scrollIndicators(.never)
+                .monoList()
             }
         }
         .onExitCommand(perform: back)

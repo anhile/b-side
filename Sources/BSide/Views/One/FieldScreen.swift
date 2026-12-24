@@ -181,7 +181,7 @@ struct FieldScreen: View {
                         Rectangle().frame(height: Theme.Mono.rule)
                     }
                 }
-                .scrollIndicators(.never)
+                .monoList()
                 // The list follows the mark: the arrows never take it out of sight.
                 .onChange(of: marked) {
                     withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }

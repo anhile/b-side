@@ -161,6 +161,16 @@ struct MonoWordButton: View {
     }
 }
 
+extension View {
+    /// A list of rows: room at its sides for a marked row's ink, which
+    /// reaches past the margin the words stand on.
+    func monoList() -> some View {
+        contentMargins(.horizontal, Theme.Mono.rowBleed, for: .scrollContent)
+            .padding(.horizontal, -Theme.Mono.rowBleed)
+            .scrollIndicators(.never)
+    }
+}
+
 /// Dips when pressed and springs back.
 struct MonoPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -203,9 +213,9 @@ struct MonoRow: View {
                 }
             }
             .padding(.vertical, Theme.Mono.rowPadding)
-            .padding(.horizontal, marked ? Theme.Space.xs : 0)
             .foregroundStyle(marked ? Theme.Mono.paper : Theme.Mono.ink)
-            .background(marked ? Theme.Mono.ink : Theme.Mono.paper)
+            // The words keep their place; the ink reaches past them into the margin.
+            .background { (marked ? Theme.Mono.ink : Theme.Mono.paper).padding(.horizontal, -Theme.Mono.rowBleed) }
             .contentShape(Rectangle())
         }
         .buttonStyle(RowStyle())
@@ -219,9 +229,8 @@ struct MonoRow: View {
     private struct RowStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .padding(.horizontal, configuration.isPressed ? Theme.Space.xs : 0)
                 .foregroundStyle(configuration.isPressed ? Theme.Mono.paper : Theme.Mono.ink)
-                .background(configuration.isPressed ? Theme.Mono.ink : Theme.Mono.paper)
+                .background { (configuration.isPressed ? Theme.Mono.ink : Theme.Mono.paper).padding(.horizontal, -Theme.Mono.rowBleed) }
                 .animation(.easeOut(duration: Theme.Motion.buttonDown), value: configuration.isPressed)
         }
     }
@@ -521,7 +530,7 @@ struct MoreScreen: View {
                         }
                     }
                 }
-                .scrollIndicators(.never)
+                .monoList()
                 .onChange(of: marked) {
                     guard let marked else { return }
                     withAnimation(.easeOut(duration: Theme.Mono.controls)) { proxy.scrollTo(marked) }

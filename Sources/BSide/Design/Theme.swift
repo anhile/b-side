@@ -83,6 +83,8 @@ enum Theme {
         static var progress: CGFloat { 2 }
         static var progressDone: CGFloat { 4 }
         static var rowPadding: CGFloat { 12 * scale }
+        /// How far a marked row's ink reaches past the words, each side.
+        static var rowBleed: CGFloat { 8 * scale }
         static var controlsHeight: CGFloat { 44 * scale }
 
         // Motion: small, quick, never in the way.
