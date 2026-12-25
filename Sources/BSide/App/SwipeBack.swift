@@ -5,6 +5,7 @@ import AppKit
 /// does what the Back button does, so the view fades like a click on it
 /// and nothing follows the finger (DESIGN.md, Motion). It never changes
 /// pages: they are sections, not a deck.
+/// The old window only: in the one-screen look it does nothing.
 ///
 /// Read from the scroll events, the way AppKit's own back swipe is: only
 /// while "Swipe between pages" in System Settings, Trackpad, is set to

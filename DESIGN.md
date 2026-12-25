@@ -21,9 +21,9 @@ Foundations only. Screen specs live in [design/SCREENS.md](design/SCREENS.md).
 
 Done: everything below, including glass (`Design/Glass.swift`). Pages change
 by the icons and the keyboard only, with a fade; there is no swipe between
-them, and nothing slides sideways. The one swipe is back: two fingers to the
-right on an artist, an album or a playlist do what its Back button does,
-with the same fade (decided on 2026-12-21).
+them, and nothing slides sideways. The one swipe is back, in the old
+window: two fingers to the right on an artist, an album or a playlist do
+what its Back button does, with the same fade (decided on 2026-12-21).
 
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM

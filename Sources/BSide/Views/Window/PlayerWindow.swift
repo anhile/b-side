@@ -163,7 +163,8 @@ struct PlayerWindow: View {
             }
             SpaceKey.install { player.togglePlayPause() }
             SwipeBack.install { [navigation, player] in
-                guard !player.coversPages else { return false }
+                // The old window's pages only; the one-screen look keeps them hidden.
+                guard !player.coversPages, !Settings.bool(Keys.oneScreen) else { return false }
                 switch navigation.page {
                 case .explore where !navigation.explorePath.isEmpty:
                     navigation.exploreBack()
