@@ -162,6 +162,19 @@ struct PlayerWindow: View {
                 if !MainWindow.show() { openWindow(id: "main") }
             }
             SpaceKey.install { player.togglePlayPause() }
+            SwipeBack.install { [navigation, player] in
+                // The old window's pages only; the one-screen look keeps them hidden.
+                guard !player.coversPages, !Settings.bool(Keys.oneScreen) else { return false }
+                switch navigation.page {
+                case .explore where !navigation.explorePath.isEmpty:
+                    navigation.exploreBack()
+                case .playlists where player.openPlaylist != nil:
+                    player.closePlaylist()
+                default:
+                    return false
+                }
+                return true
+            }
             Capture.schedule(navigation: navigation)
         }
         .onReceive(NotificationCenter.default.publisher(for: AppDelegate.urlCommand)) { note in
