@@ -26,6 +26,126 @@ them, and nothing slides sideways.
 Moodboard and Foundations: Figma file "B-Side — Design",
 https://www.figma.com/design/jfKJfjHaDpDJle4Dj64MzM
 
+## One screen (the default since 2026-12-24)
+
+The owner asked for a change at the root: the fewest functions, the least
+time from launch to fitting music, and a look of its own. The plan and what
+is built are in [docs/plans/one-screen.md](docs/plans/one-screen.md). It is
+what B-Side opens in; the old window with its pages is still there behind
+Settings, General, "One screen" (off) and More, "The old window", for one
+release, and then goes, and the rest of this file is rewritten around the
+new look. Where this section and a later one disagree about the one-screen
+look, this section holds.
+
+**Character.** Binary. Ink on paper and nothing between: no greys, no
+glass, no shadow, no colour, not even the cover's. Dark theme: white on
+black; light theme: black on white. Emphasis comes from size, weight and
+inversion (a pressed row turns ink).
+
+**Type** (`Theme.Mono`). SF Pro heavy for what B-Side says (the statement
+54, a track's title 24), SF Pro for a sentence (15), SF Mono medium in
+capitals for small labels, times and the words that are buttons (11.5).
+Tight tracking on the heavy sizes, wide on the capitals.
+
+**The screens.**
+- **One screen for the music.** The window opens on a track: the one
+  B-Side would put on now, or the last one if it stopped under half an
+  hour ago. The cover, the title, the artist and the progress line; at
+  rest nothing else.
+- **A track that waits.** While nothing plays, the Play disc lies on the
+  cover, on a ring of paper, and a line of capitals over the cover says
+  why this track ("Thursday morning · your usual") when the guess put it
+  there. Play lets it go: the disc shrinks away, the line fades, the
+  cover starts to move. Nothing else on the screen changes. A click
+  anywhere on the cover plays or pauses.
+- **The grid.** Everything hangs on one left edge and ends on one right
+  edge, the page's margin: the cover, the lines of text, the progress
+  line, the words at the bottom, and Find and More, which sit in the
+  window's bar on the traffic lights' line. The cover takes the whole
+  width; in a window too short for that it is smaller and keeps to the
+  left edge.
+- **Under the cover.** A line of capitals says where the music comes
+  from (the guess and why, a playlist, a radio); its room is kept when
+  it has nothing to say. Then the title, the artist, the progress line
+  (2, and 4 as far as the track has played), the words.
+- **Controls.** Find and More are always in the bar. The pointer over
+  the window brings Like, Pause and Next at the bottom; they stay while
+  paused (Pause gives its place to the disc), and leave a moment after
+  the pointer. Their room is kept, so nothing moves when they come.
+- **Launch.** Only when there is no track at all (nothing listened to
+  yet, or the first search still runs): the day and the time, the
+  statement ("Wednesday evening.") with why under it, one Play disc, and
+  Liked Music under a rule.
+- **More.** One plain list, a rule between rows: a name on the left, what
+  it is set to (or an arrow) on the right. Everything that is not the
+  music lives here (the speaker, what fits now, the track the guess
+  replaced, Liked Music, Settings), and each row will also be found by
+  typing in the field.
+- **The field** (Find, or ⌘K). One line to type in, in the title's face,
+  and rows under it as in More: own playlists, what search found, the
+  actions, and "Music for “words”" last. The row Return would play is
+  inverted; the arrows move it. The rows of the last answer stay until
+  the next one comes, so typing does not make them come and go. What
+  YouTube Music puts first (an artist, when the words mean one) is first. A cross at the field's end, and Esc,
+  empty the field; Esc in an empty field goes back.
+  While a search is out, three dots run in the cross's place.
+  The list scrolls with the mark, and starts from the top for new words.
+  Words that describe a moment ("music for…", five words or more) put
+  "Music for “words”" first, so Return plays the mood, not a song that
+  happens to be named so.
+- **More** takes the same keys: the arrows mark a row, Return opens it,
+  Esc goes back. No row is marked until an arrow is pressed.
+- **The icon** (since 2026-12-24) is in the same two colours: a black
+  field, the white band of the record's sleeve across it, and a white
+  dot, the record's label. A stroke and a full stop, as the author's own
+  mark is. Drawn in `icons/AppIcon.svg`; every size is rendered from it.
+  The palette of the old window below was taken from the icon before it.
+- **Under the track**, with the pointer over the window or the music
+  paused: Like at the left margin; Previous, Play or Pause and Next
+  together in the middle, a size larger; Lyrics, Up next and Speaker at
+  the right margin. Symbols alone, each named by its tooltip. Lyrics and
+  Up next opened here go back here, not to More.
+- **Symbols** next to words are SF Symbols in `Theme.Mono.glyph`: the
+  capitals' size, bold, so their strokes weigh what the letters' do.
+  Never a text character (♥, →, ❚❚): each comes from another font.
+- **Tune.** Three lines, each with a word at either end (Calm, Drive)
+  and three stops; a square of ink sits on one. Under them one sentence
+  says what the stops add up to, then the row "Play this".
+- **Lyrics** and **Up next** open from More with the way back on the
+  left and their name on the right. In Lyrics the line being sung is
+  bold, the rest regular: weight, not grey, tells them apart.
+
+**The cover** (`DitheredCover`). The picture is reduced to 164 by 164 dots,
+black or white, by Atkinson dithering, and shown with hard edges at any
+size. It is never quite still, so it reads as part of the player and not
+as a picture:
+- it breathes: 6 of 255 lighter and darker, over 16 seconds;
+- every 5.5 seconds a band of 10 to 32 rows slides aside by two dots and
+  back, over 1.6 seconds;
+- a new cover comes out of the dark in 0.7 seconds;
+- when B-Side can hear the beat (not built), each beat lifts it by 11, every
+  fourth by 20, rising in a ninth of a beat and fading slowly.
+It stands still while nothing plays, in a hidden window, and with Reduce
+Motion. The cover is always as wide as the page: the title keeps to one
+line, and the window is never shorter than the bar, the cover and what
+stands under it need, so it grows taller as it is dragged wider. A cover of flat greys or fine patterns stands too: lit a little
+more, over 28% of its dots would change places, and that is flicker, not
+breath (a photograph moves 8 to 20%). The numbers are in `Tuning`.
+
+**Small motion.** Each is short and quiet; none delays a click; with
+Reduce Motion they are fades or nothing.
+- Launch: the lines rise 10 points and fade in, one 0.07 s after another.
+- Play: grows by 4% under the pointer, dips by 6% when pressed and springs
+  back; while the music is being found, three dots run in place of the
+  triangle.
+- A word button: a rule draws itself under it from the left under the
+  pointer; it dips when pressed.
+- A row: its arrow or value moves 4 points right under the pointer; pressed,
+  the row inverts and its text steps in.
+- Playing: the controls fade in and rise 4 points; a new title fades over
+  the old one.
+- Screens change by a fade, as everywhere in B-Side. Nothing slides sideways.
+
 ## Positioning
 
 B-Side is a native macOS music player, not a web page in a frame. It is small,

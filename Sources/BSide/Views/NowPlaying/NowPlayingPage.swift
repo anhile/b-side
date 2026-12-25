@@ -14,6 +14,8 @@ struct NowPlayingPage: View {
     @Environment(\.previewArtworkHover) private var previewArtworkHover
     @Environment(\.pageShown) private var pageShown
     @ObservedObject private var outputs = AudioOutputs.shared
+    /// The "…" button, for the AirPlay list that opens at it.
+    @State private var menuAnchor = ScreenAnchor()
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -80,7 +82,7 @@ struct NowPlayingPage: View {
             // Along the bottom, what it plays from: the strip's line, on a
             // bar of its own, for the page that has no strip. At the other
             // end, where the sound goes when not to the Mac's own speakers.
-            if player.sourceLabel != nil || outputs.elsewhere != nil {
+            if player.sourceLabel != nil || outputs.elsewhere != nil || player.isOnAirPlay {
                 HStack(spacing: Theme.Space.xs) {
                     if let label = player.sourceLabel {
                         // A click goes to the source; a radio has no page.
@@ -97,7 +99,12 @@ struct NowPlayingPage: View {
                         .help(goes ? "Show \(label.name)" : label.text)
                     }
                     Spacer(minLength: 0)
-                    if let device = outputs.elsewhere {
+                    if player.isOnAirPlay {
+                        Label("AirPlay", systemImage: "airplayaudio")
+                            .font(Theme.Text.label)
+                            .foregroundStyle(Theme.Colors.textMuted)
+                            .help("Playing on an AirPlay speaker")
+                    } else if let device = outputs.elsewhere {
                         Label(device.name, systemImage: device.symbol)
                             .font(Theme.Text.label)
                             .foregroundStyle(Theme.Colors.textMuted)
@@ -343,13 +350,15 @@ struct NowPlayingPage: View {
         .menuStyle(.button)
         .buttonStyle(PressableStyle())
         .menuIndicator(.hidden)
+        .background(ScreenAnchorView(anchor: menuAnchor))
         .pointingHand()
         .help("More")
         .accessibilityLabel("More")
     }
 
     /// Where the Mac's sound goes: the outputs it has, the one in use
-    /// checked, then the paired Bluetooth devices that are not connected.
+    /// checked, then the way to AirPlay speakers and the paired Bluetooth
+    /// devices that are not connected.
     private var soundOutput: some View {
         Menu {
             ForEach(outputs.devices) { device in
@@ -359,6 +368,13 @@ struct NowPlayingPage: View {
             }
             .onAppear { outputs.refreshPaired() }
             Divider()
+            // A HomePod is an output only after macOS itself has picked it,
+            // so the list above lacks it; this one is WebKit's, and sends
+            // only B-Side's sound.
+            Button { menuAnchor.center.map(player.showAirPlay) } label: {
+                Label("AirPlay Speakers…", systemImage: "airplayaudio")
+            }
+            .disabled(!player.hasTrack)
             if outputs.listsPaired {
                 ForEach(outputs.paired) { device in
                     Button { outputs.connect(device) } label: {

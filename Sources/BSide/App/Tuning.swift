@@ -42,6 +42,79 @@ enum Tuning {
     static let newPlaylistRetrySeconds: Double = 15
     static let newPlaylistWaitSeconds: Double = 300
     /// How long the vibe maker waits for a sleeping player page to load.
+    // The dithered cover (DESIGN.md, One screen, The cover).
+    /// The picture is this many dots a side, whatever its size on screen.
+    static let coverDots = 164
+    static let coverContrast: Float = 1.25
+    static let coverFrameSeconds: Double = 1.0 / 30
+    /// It breathes: lighter and darker by this much (of 255), this slowly.
+    static let coverBreath: Float = 6
+    /// A cover stands still when a breath would move more than this share of its dots.
+    static let coverRestlessLimit: Float = 0.28
+    /// The little more light that share is measured with: about a third of a second of a breath.
+    static let coverRestlessStep: Float = 1
+    static let coverBreathSeconds: Double = 16.3
+    /// Now and then a band of rows slides aside by a dot or two and back.
+    static let coverBandEverySeconds: Double = 5.5
+    static let coverBandSeconds: Double = 1.6
+    static let coverBandRows = 10...32
+    static let coverBandShift: Float = 2.5
+    /// A new cover comes out of the dark in this time.
+    static let coverRevealSeconds: Double = 0.7
+    /// On a beat, when B-Side can hear one (not built yet): the lift of an
+    /// ordinary and of every fourth beat, and how fast it rises and fades.
+    static let coverBeatLift: Float = 11
+    static let coverStrongBeatLift: Float = 20
+    static let coverBeatAttack: Double = 9
+    static let coverBeatDecay: Double = 2.6
+
+    // Listening memory and the guess made from it.
+    /// The page reports every few seconds; a longer gap is not listening.
+    static let playReportGapSeconds: Double = 15
+    /// A track this close to its end when the next starts played out.
+    static let playedOutSlackSeconds: Double = 10
+    /// Listens taken from the old event log: shorter are mostly test runs,
+    /// longer a Mac left asleep.
+    static let importedPlaySeconds: ClosedRange<Double> = 30...900
+    /// Before this the log holds only the first spike's test runs (1 October 2026, UTC).
+    static let importedSince = Date(timeIntervalSince1970: 1_790_812_800)
+    /// The track the early test runs started with.
+    static let testTrackID = "dQw4w9WgXcQ"
+    /// Fewer listens than this at such an hour, and the guess looks wider.
+    static let guessEnoughListens = 20
+    static let guessHalfLifeDays: Double = 30
+    static let guessArtists = 8
+    /// Of them, how many are searched when the guess is played: each takes a moment.
+    static let guessArtistsSearched = 5
+    /// The songs found for a guess are searched again after this long.
+    static let guessPreparedHours: Double = 24
+    /// Paused longer than this, Play starts what fits the hour now, not the old track.
+    static let sameTrackMinutes: Double = 30
+    /// While nothing plays, the guess is looked at again this often, window or no window.
+    static let guessCheckSeconds: Double = 300
+    // The field of the one-screen look.
+    /// Own playlists listed while nothing is typed, and found by name.
+    static let fieldOwnShown = 7
+    static let fieldOwnFound = 3
+    /// Rows from YouTube Music's search.
+    static let fieldFound = 6
+    /// The typing rests this long before a search goes out.
+    static let fieldRestSeconds = 0.35
+    /// The field takes words for a mood, not a name, when there are this
+    /// many of them, or one of these is among them.
+    static let fieldMoodWords = 5
+    static let fieldMoodCues: Set<String> = [
+        "music", "songs", "mood", "vibe", "something",
+        "музыка", "музыку", "музыки", "песни", "для", "под", "вайб", "настроение", "нибудь",
+    ]
+    /// What the sleep timer's row steps through, in minutes; then off.
+    static let sleepMinutes = [15, 30, 60]
+    /// This many tracks passed over in a row, and the guess turns to other artists.
+    static let skipsToTurn = 2
+    /// Next within this many seconds says "not this".
+    static let passedOverSeconds: Double = 30
+    static let passedOverPenaltyMinutes: Double = 1
+    static let likedWeight: Double = 1.5
     static let pageWaitSeconds: Double = 20
     /// Google sign-in tends to reject embedded web views ("This browser or app
     /// may not be secure"). Presenting as Safari avoids that. Set to nil to use
