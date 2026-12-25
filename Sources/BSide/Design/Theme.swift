@@ -40,6 +40,74 @@ enum Theme {
         static let success = Color.green
     }
 
+    /// The one-screen look (docs/plans/one-screen.md): two colours and
+    /// nothing between them. Ink on paper; in the dark theme the paper is
+    /// black and the ink white.
+    enum Mono {
+        static let paper = Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .black : .white })
+        static let ink = Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black })
+
+        /// The line that says what B-Side would put on.
+        static var statement: Font { .system(size: 54 * scale, weight: .heavy) }
+        static var title: Font { .system(size: 24 * scale, weight: .heavy) }
+        static var row: Font { .system(size: 16 * scale, weight: .bold) }
+        static var body: Font { .system(size: 15 * scale) }
+        /// Small capitals in the fixed-width face: times, labels, keys.
+        static var cap: Font { .system(size: 11.5 * scale, weight: .medium, design: .monospaced) }
+        static var control: Font { .system(size: 15 * scale, weight: .medium, design: .monospaced) }
+        /// A symbol next to small capitals: their size, a step heavier, so
+        /// its strokes weigh what the letters' do.
+        static var glyph: Font { .system(size: 11 * scale, weight: .bold) }
+        /// Between a symbol and its word.
+        static var glyphGap: CGFloat { 6 * scale }
+        /// The symbols under the track: the three in the middle, and the rest.
+        static var transport: Font { .system(size: 17 * scale, weight: .bold) }
+        static var icon: Font { .system(size: 13 * scale, weight: .bold) }
+        static var iconTarget: CGFloat { 28 * scale }
+        static let iconHover: Double = 1.12
+        /// A key drawn as a key: a square of rule around its sign.
+        static var key: CGFloat { 18 * scale }
+        static var keyGlyph: Font { .system(size: 9.5 * scale, weight: .bold) }
+        static let statementTracking: CGFloat = -1.6
+        static let titleTracking: CGFloat = -0.5
+        static let capTracking: CGFloat = 0.7
+        static let statementLeading: CGFloat = -6
+        /// The statement may shrink to this to fit a long day's name.
+        static let statementShrink: CGFloat = 0.6
+        static let titleShrink: CGFloat = 0.75
+
+        static var margin: CGFloat { 22 * scale }
+        static var play: CGFloat { 124 * scale }
+        /// The square that marks a stop in Tune.
+        static var knob: CGFloat { 14 * scale }
+        /// How small the Play disc is as it comes and goes.
+        static let playLeaves: CGFloat = 0.6
+        /// Paper around the Play disc where it lies on a cover.
+        static var playRing: CGFloat { 8 * scale }
+        static var playGlyph: CGFloat { 44 * scale }
+        static var rule: CGFloat { 1 }
+        static var progress: CGFloat { 2 }
+        static var progressDone: CGFloat { 4 }
+        static var rowPadding: CGFloat { 12 * scale }
+        /// How far a marked row's ink reaches past the words, each side.
+        static var rowBleed: CGFloat { 8 * scale }
+        static var controlsHeight: CGFloat { 44 * scale }
+
+        // Motion: small, quick, never in the way.
+        /// Lines of the launch screen rise in one after another.
+        static let riseOffset: CGFloat = 10
+        static let riseDuration: Double = 0.45
+        static let riseStagger: Double = 0.07
+        static let hoverScale: Double = 1.04
+        static let pressScale: Double = 0.94
+        /// A row's arrow moves this far under the pointer.
+        static let arrowNudge: CGFloat = 4
+        /// The controls come and go with the pointer.
+        static let controls: Double = 0.18
+        /// How long they stay after the pointer has left.
+        static let controlsLinger: Double = 1.2
+    }
+
     /// Type roles. The macOS text styles' sizes (26, 15, 13, 12, 11), so
     /// Compact looks exactly like the system styles.
     enum Text {

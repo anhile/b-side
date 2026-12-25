@@ -4,24 +4,24 @@
   "type": "module",
   "description": "Reads the words of a B-Side vibe with a language model, for the app's New Vibe sheet.",
   "scripts": {
-    "compare": "tsx --env-file-if-exists=.env.local scripts/compare.ts",
+    "compare": "tsx --env-file-if-exists=.dev.vars scripts/compare.ts",
     "typecheck": "tsc --noEmit",
-    "dev": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env.development.local scripts/dev.ts"
+    "test": "tsx --test scripts/test.ts",
+    "dev": "wrangler d1 migrations apply b-side-limits --local && CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler pages dev --port 3000",
+    "deploy": "wrangler pages deploy --branch main"
   },
   "engines": {
     "node": ">=22"
   },
-  "dependencies": {
-    "@upstash/ratelimit": "^2.2.0",
-    "@upstash/redis": "^1.39.0",
-    "@vercel/functions": "^3.9.9",
-    "ai": "^7.0.126",
-    "zod": "^4.6.5"
-  },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.3",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.177.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0"
+  }
 }

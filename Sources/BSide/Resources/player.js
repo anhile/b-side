@@ -46,6 +46,7 @@
   const LYRICS_SHELF = 'musicDescriptionShelfRenderer'; // the lyrics text and its source on that page
   const SEARCH_ENDPOINT = '/youtubei/v1/search?prettyPrint=false';
   const SEARCH_ITEM = 'musicResponsiveListItemRenderer'; // one result row
+  const SEARCH_CARD = 'musicCardShelfRenderer';          // the top result, with a few rows of its own
   // `params` that limit a search to one kind, as the YouTube Music UI's chips
   // do. Playlists: YouTube Music's own first, the community's when it has none.
   const SEARCH_FILTERS = {
@@ -94,6 +95,8 @@
   const BOOT_TIMEOUT_MS = 20000;
   const MEDIA_EVENTS = ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'durationchange', 'loadedmetadata', 'emptied'];
   const STALL_LOG_MS = 1000;           // a wait for data this long is written to the log
+  const AIRPLAY_WAIT_MS = 15000;       // for a track to load before the AirPlay list can open
+  const CUE_SLACK_S = 0.3;             // a track made ready may wait this far from its start
   const ENDED = 0, PLAYING = 1, BUFFERING = 3; // getPlayerState() values
   // --------------------------------------------------------------------------
 
@@ -150,6 +153,7 @@
   function report() {
     if (!player) return;
     const ad = adState();
+    checkAirPlay();
     const data = player.getVideoData() || {};
     announce(data.video_id);
     const state = player.getPlayerState();
@@ -171,10 +175,13 @@
       like: known.like || '',
       artistId: known.artistId || '',
       albumId: known.albumId || '',
-      position: player.getCurrentTime() || 0,
+      position: cue ? cue.start : player.getCurrentTime() || 0,
       duration: isFinite(duration) ? duration : 0,
-      playing: state === PLAYING || state === BUFFERING,
-      buffering: state === BUFFERING, // playing, but waiting for data
+      // A track that is only being made ready counts as paused.
+      // A track on its way in is not a pause: between two tracks the
+      // player is "unstarted" for a moment, and the app would flash Play.
+      playing: !cue && (state === PLAYING || state === BUFFERING || starting),
+      buffering: !cue && (state === BUFFERING || (starting && state !== PLAYING)), // playing, but waiting for data
       ad: ad.on,
       adLeft: ad.left,
       adIndex: ad.index,
@@ -200,8 +207,15 @@
         player = candidate;
         if (config.muted) player.mute();
         player.setVolume(volume);
-        player.addEventListener('onError', function (code) { event('error', 'player error ' + code); });
-        player.addEventListener('onStateChange', function (state) { if (state === ENDED) advance(); });
+        player.addEventListener('onError', function (code) { starting = false; event('error', 'player error ' + code); });
+        // Said at once: the app shows "waiting for data" from these.
+        player.addEventListener('onStateChange', function (state) {
+          // The track asked for, not the last moment of the one before it.
+          const entry = queue[queueIndex];
+          const now = (player.getVideoData() || {}).video_id;
+          if (state === PLAYING && (!entry || entry.versions.indexOf(now) !== -1)) starting = false;
+          if (state === ENDED) advance(); else report();
+        });
         event('ready', 'player');
       } else if (Date.now() - started > BOOT_TIMEOUT_MS) {
         clearInterval(timer);
@@ -521,9 +535,49 @@
     if (!playAt(queueIndex + 1) && repeat === 'all') playAt(0, 0);
   }
 
-  function playAt(index, startSeconds) {
+  // A track loaded only to wait for Play: it is started without sound and
+  // paused as soon as it plays, so Play has nothing left to load.
+  let cue = null; // { id, since, start, held }
+
+  function endCue() {
+    if (!cue) return;
+    cue = null;
+    if (!config.muted) player.unMute();
+  }
+
+  // On every sign that the media moves while a track only waits: it is
+  // paused, again if the first pause did not hold, and put back at its
+  // start. The sound stays off until Play (endCue).
+  function holdCue() {
+    if (!cue) return;
+    const video = player.querySelector('video');
+    if (!video) return;
+    if (!video.paused) {
+      player.pauseVideo();
+      if (!video.paused) video.pause(); // the player was not started in its own eyes yet
+      if (cue.held) event('cued', cue.id + ' paused again at ' + video.currentTime.toFixed(2) + ' s');
+    }
+    // Within a moment of its start it stays: going back would only make
+    // the player fetch the start again.
+    if (Math.abs(video.currentTime - cue.start) > CUE_SLACK_S) player.seekTo(cue.start, true);
+    if (cue.held) return;
+    cue.held = true;
+    event('cued', cue.id + ' in ' + ((Date.now() - cue.since) / 1000).toFixed(1) + ' s, player state ' + player.getPlayerState()
+      + ', ready ' + video.readyState + ', at ' + video.currentTime.toFixed(2) + ' s');
+  }
+
+  // A track was asked for and has not played yet.
+  let starting = false;
+
+  function playAt(index, startSeconds, asCue) {
     if (!player || index < 0 || index >= queue.length) return false;
     queueIndex = index;
+    endCue();
+    starting = !asCue;
+    if (asCue) {
+      cue = { id: queue[index].id, since: Date.now(), start: startSeconds || 0, held: false };
+      player.mute();
+    }
     player.loadVideoById({ videoId: queue[index].id, startSeconds: startSeconds || 0 });
     player.setVolume(volume); // the player keeps its own idea of the volume across loads; make sure
     // Nothing shows the picture, so a video without a song version is decoded
@@ -560,7 +614,7 @@
         const skip = (options && options.skip) || 0;
         const to = Math.min(Math.max(at + skip, 0), page.tracks.length - 1);
         setQueue(page, 'playlist, resuming ' + wanted + ' at track ' + (at + 1) + (skip ? ', skipping to ' + (to + 1) : ''));
-        playAt(to, to === at ? startSeconds : 0);
+        playAt(to, to === at ? startSeconds : 0, !!options.cue);
         return;
       }
       setQueue(page, shuffle ? 'shuffled playlist' : 'playlist');
@@ -591,7 +645,7 @@
     // Next pressed on the track before it was loaded: the one after it.
     const to = options && options.skip > 0 && at + 1 < page.tracks.length ? at + 1 : at;
     setQueue(page, 'radio' + (radioOf === id ? '' : ' of ' + radioOf + ', at track ' + (at + 1)) + (to !== at ? ', skipping to ' + (to + 1) : ''));
-    playAt(to, to === at ? startSeconds : 0);
+    playAt(to, to === at ? startSeconds : 0, !!(options && options.cue));
   }
 
   // The tracks of one playlist, for the list in the app window: the same
@@ -730,6 +784,43 @@
     return 'playlist';
   }
 
+  // The top result of a search: what it is, then the rows the card holds.
+  // An artist's card lists their songs without their name; it is the card's.
+  function cardItems(node) {
+    const browseId = find(node.title, 'browseId') || '';
+    const videoId = find(node.title, 'videoId') || '';
+    const title = joined(node.title);
+    const items = [];
+    let artistId = '';
+    if (title && (browseId || videoId)) {
+      const top = {
+        kind: videoId ? 'song' : kindOf(find(node.title, PAGE_TYPE) || '', browseId),
+        videoId: videoId,
+        playlistId: '',
+        browseId: videoId ? '' : browseId,
+        title: title,
+        subtitle: joined(node.subtitle),
+        detail: '',
+        artistId: linked(node.subtitle, ARTIST_PREFIX),
+        albumId: linked(node.subtitle, ALBUM_PREFIX),
+        like: '',
+        artwork: thumbnail(node.thumbnail, ROW_ARTWORK_MIN_WIDTH),
+      };
+      if (top.kind === 'artist') artistId = browseId;
+      items.push(top);
+    }
+    (node.contents || []).forEach(function (entry) {
+      const item = entry[SEARCH_ITEM] && listItem(entry[SEARCH_ITEM]);
+      if (!item) return;
+      if (artistId && !item.artistId) {
+        item.artistId = artistId;
+        item.subtitle = item.subtitle ? item.subtitle + ' • ' + title : title;
+      }
+      items.push(item);
+    });
+    return items;
+  }
+
   // One kind of result for a search, for the Explore page.
   async function search(query, kind) {
     const filters = SEARCH_FILTERS[kind] || SEARCH_FILTERS.all;
@@ -739,7 +830,11 @@
       if (params) body.params = params;
       const text = await api(SEARCH_ENDPOINT, body);
       bytes += text.length;
-      cut(text, [SEARCH_ITEM], function (key, node) {
+      cut(text, [SEARCH_CARD, SEARCH_ITEM], function (key, node) {
+        if (key === SEARCH_CARD) {
+          items = items.concat(cardItems(node));
+          return;
+        }
         const item = listItem(node);
         if (item) items.push(item);
       });
@@ -946,6 +1041,50 @@
     await playlists();
   }
 
+  // WebKit's own list of AirPlay speakers, for the element that plays. It
+  // opens where the pointer last was in the page (PlayerController puts it
+  // there). The player keeps one element from track to track, and the
+  // speaker with it.
+  // WebKit shows nothing for an element without media, as after a launch
+  // before the first Play; the app starts the track, and this waits for it.
+  let airPlayWait = null;
+  function showAirPlay() {
+    clearInterval(airPlayWait);
+    const started = Date.now();
+    const attempt = function () {
+      const video = player && player.querySelector('video');
+      if (video && video.webkitShowPlaybackTargetPicker && video.readyState >= 1) {
+        clearInterval(airPlayWait);
+        event('airplay', 'list asked for, source ' + (video.currentSrc || 'none').split(':')[0]
+          + ', after ' + (Date.now() - started) + ' ms');
+        video.webkitShowPlaybackTargetPicker();
+        return true;
+      }
+      if (Date.now() - started > AIRPLAY_WAIT_MS) {
+        clearInterval(airPlayWait);
+        event('airplay', 'no media to send after ' + AIRPLAY_WAIT_MS + ' ms');
+        post({ type: 'airplay', failed: true });
+      }
+      return false;
+    };
+    if (!attempt()) airPlayWait = setInterval(attempt, 200);
+  }
+
+  // Whether the sound really goes to a speaker, from the element itself.
+  // Asked with every report too: when the player changes its source for
+  // the speaker (a stream AirPlay takes, in place of the usual one), the
+  // event does not always come.
+  let onAirPlay = false;
+  function checkAirPlay() {
+    const video = player && player.querySelector('video');
+    const on = !!(video && video.webkitCurrentPlaybackTargetIsWireless);
+    if (on === onAirPlay) return;
+    onAirPlay = on;
+    event('airplay', (on ? 'on' : 'off') + ', source ' + ((video && video.currentSrc) || 'none').split(':')[0]);
+    post({ type: 'airplay', on: on });
+  }
+  document.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', checkAirPlay, true);
+
   window.__bside = {
     findSongs(query) { return findSongs(query); },
     playlistsWith(videoId) { return playlistsWith(videoId); },
@@ -963,10 +1102,12 @@
     load(kind, id, startSeconds, options) {
       load(kind, id, startSeconds, options).catch(function (e) { event('error', 'load: ' + e); });
     },
-    play() { if (player) player.playVideo(); },
-    pause() { if (player) player.pauseVideo(); },
+    play() { if (player) { endCue(); player.playVideo(); } },
+    pause() { if (player) { starting = false; player.pauseVideo(); } },
     toggle() {
       if (!player) return;
+      if (cue) { endCue(); return player.playVideo(); }
+      if (starting) { starting = false; return player.pauseVideo(); }
       player.getPlayerState() === PLAYING ? player.pauseVideo() : player.playVideo();
     },
     next() {
@@ -982,6 +1123,18 @@
     volume(level) {
       volume = Math.max(0, Math.min(100, Number(level) || 0));
       if (player) player.setVolume(volume);
+    },
+    airPlay() { showAirPlay(); },
+    // Debug: what a browse page holds, as counts and shelf titles.
+    async probe(id) {
+      const text = await api(BROWSE_ENDPOINT, { browseId: id });
+      const count = function (key) { return text.split('"' + key + '"').length - 1; };
+      const titles = [];
+      const pattern = /"(?:musicShelfRenderer|musicCarouselShelfBasicHeaderRenderer)":\{"title":\{"runs":\[\{"text":"([^"]+)"/g;
+      for (let found; (found = pattern.exec(text)) && titles.length < 30;) titles.push(found[1]);
+      return id + ': ' + Math.round(text.length / 1024) + ' KB, ' + count('musicResponsiveListItemRenderer') + ' rows, '
+        + count('musicTwoRowItemRenderer') + ' tiles, ' + count('videoId') + ' video IDs, continuation '
+        + (text.indexOf('ontinuationData') !== -1) + ', shelves: ' + titles.join(' | ');
     },
     repeat(mode) {
       repeat = ['off', 'all', 'one'].indexOf(mode) !== -1 ? mode : 'off';
@@ -1034,6 +1187,8 @@
   document.addEventListener('waiting', function () {
     if (!waitingSince) waitingSince = Date.now();
   }, true);
+  document.addEventListener('playing', holdCue, true);
+  document.addEventListener('timeupdate', holdCue, true);
   document.addEventListener('playing', function (e) {
     const waited = waitingSince ? Date.now() - waitingSince : 0;
     waitingSince = 0;

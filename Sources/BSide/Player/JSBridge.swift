@@ -27,6 +27,10 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
     var onArtist: ((_ id: String, _ page: ArtistPage?) -> Void)?
     var onCollection: ((_ id: String, _ page: CollectionPage?) -> Void)?
     var onLyrics: ((Lyrics) -> Void)?
+    /// The sound goes to an AirPlay speaker, or no longer does.
+    var onAirPlay: ((Bool) -> Void)?
+    /// The list of speakers could not open: no track loaded in time.
+    var onAirPlayFailed: (() -> Void)?
     /// What plays after the current track; `index` is the place in the queue.
     var onUpNext: (([Track]) -> Void)?
     /// A playlist was created ("created"), or a track added to one ("added",
@@ -190,6 +194,8 @@ final class JSBridge: NSObject, WKScriptMessageHandler {
                                              tracks: MusicItem.list(body["tracks"])))
         case "remote":
             onRemote?(body["action"] as? String ?? "", (body["seconds"] as? NSNumber)?.doubleValue)
+        case "airplay":
+            if body["failed"] as? Bool == true { onAirPlayFailed?() } else { onAirPlay?(body["on"] as? Bool ?? false) }
         case "event":
             onEvent?(body["kind"] as? String ?? "", body["detail"] as? String ?? "")
         case "playlistEdit":
