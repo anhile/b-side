@@ -11,6 +11,8 @@ enum Keys {
     static let guest = "guest"                   // chose to use B-Side without signing in
     static let notifyTrack = "notifyTrack"       // a notification when the next track starts
     static let menuBarTrack = "menuBarTrack"     // the track's name next to the record in the menu bar
+    static let playOnOpen = "playOnOpen"         // one screen: opening B-Side yourself starts the music
+    static let oneScreen = "oneScreen"           // the one-screen look (docs/plans/one-screen.md); off brings the old pages back
     static let bluetoothOutputs = "bluetoothOutputs" // asked to see paired Bluetooth devices in Sound Output
     static let playlistOrder = "playlistOrder"   // the user's order of the playlists, by ID
     static let theme = "theme"                   // ThemeMode: system, light or dark
@@ -43,7 +45,17 @@ enum Keys {
     static let scratch = "scratch"               // debug: settings and the last session in a throwaway domain
     static let signIn = "signIn"                 // debug: open the sign-in panel once the page is ready
     static let signOutTest = "signOutTest"       // debug, with freshStart only: sign out once the page is ready
+    static let airPlayTest = "airPlayTest"       // debug: open the list of AirPlay speakers this many seconds after the page is ready, and log the windows
+    static let memoryTest = "memoryTest"         // debug, scratch runs only: a made-up hour of listening through the memory, logged
+    static let playGuess = "playGuess"           // debug: play what the listening memory says fits now, once the page is ready
+    static let keepScratch = "keepScratch"       // debug: a scratch run starts from what the last one left (its last session), not from nothing
+    static let skipTwice = "skipTwice"           // debug, with pressPlay: Next twice, a few seconds apart, after Play
+    static let tuneTest = "tuneTest"             // debug: play what fits now leaned as Tune would, "energy,new,no words", each 0 (low end), 1 or 2 (high end)
+    static let pressPlay = "pressPlay"           // debug: press the launch screen's Play this many seconds after the page is ready
+    static let guessTest = "guessTest"           // debug: log what the listening memory would put on, for each part of a weekday and a weekend day
+    static let browseTest = "browseTest"         // debug: browse these pages (IDs, comma-separated) once the page is ready, and log what they hold
     static let searchTest = "searchTest"         // debug: search these words, all kinds, once the page is ready, and log it
+    static let wordsTest = "wordsTest"           // debug: play music for these words, as the field's mood row does, once the page is ready
     static let freshStart = "freshStart"         // debug: a first launch: scratch settings and a web store with no cookies
     static let updateFeed = "updateFeed"         // debug: read this appcast once at launch, show nothing, and log what it offers
 }
@@ -65,7 +77,8 @@ enum Settings {
     private static let scratchName = "\(Bundle.main.bundleIdentifier ?? "B-Side").snapshot"
     private static let scratch: UserDefaults = {
         let scratch = UserDefaults(suiteName: scratchName) ?? .standard
-        scratch.removePersistentDomain(forName: scratchName)
+        // `-keepScratch YES`: the test run before this one left a session to come back to.
+        if !UserDefaults.standard.bool(forKey: Keys.keepScratch) { scratch.removePersistentDomain(forName: scratchName) }
         return scratch
     }()
 
@@ -77,6 +90,7 @@ enum Settings {
     static func register() {
         defaults.register(defaults: [
             Keys.nativeNowPlaying: true,
+            Keys.oneScreen: true,
             Keys.reloadWhenPaused: false,
             Keys.reloadAfterMinutes: 5,
             Keys.forceAudioOnly: true,

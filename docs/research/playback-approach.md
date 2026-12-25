@@ -68,6 +68,23 @@ The peak is a short spike in the GPU process (15 MB to 67 MB) at a track
 change. The app's own log caught a second one, 233 MB, in the middle of a
 track. Both were gone by the next 10-second sample. Their cause is not known.
 
+**2026-12-24, version 0.4.0, the one-screen look against the old window.**
+Two muted test copies one after the other, signed in, playing from the
+first seconds, nine minutes each; the app's own heartbeat, once a minute
+(nine samples each, one run, different tracks):
+
+| Window | Median total MB | Range | App MB | WebContent MB | GPU MB |
+|---|---|---|---|---|---|
+| One screen | 192 | 172-195 | 49 | 94-112 | 14-18 |
+| The old window | 215 | 198-227 | 73-78 | 94-117 | 14-17 |
+
+The new look is about 23 MB lighter, all of it in the app's own process.
+Both are above October's 175: the page's process is 10 to 20 MB heavier
+than it was then. A copy that had been open for hours the same day, with
+the AirPlay list opened once, stood at 325 MB (WebContent 156, the app
+86, the speaker picker's service 21): the figures above are for a fresh
+start, not for a long day.
+
 The floor matters: an empty web view already costs 91 MB across the app and
 WebKit's helpers, so a player has about 109 MB to stay under the target.
 

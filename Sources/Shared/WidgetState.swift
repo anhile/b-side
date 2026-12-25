@@ -36,6 +36,9 @@ enum WidgetCommand: String, CaseIterable {
     /// Likes the playing track; never takes a like back. By URL only,
     /// for Raycast and the like.
     case like
+    /// Plays what fits the hour, as B-Side reads it from what was
+    /// listened to. By URL only.
+    case now
 
     var url: URL { URL(string: "\(WidgetState.urlScheme)://\(rawValue)")! }
 }

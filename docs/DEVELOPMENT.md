@@ -103,7 +103,18 @@ exist only as arguments:
 | `-captureSize 500x700` | With `-captureTo`: the window at that size first |
 | `-scratch YES` | Settings, vibes and the last session come from a throwaway domain, so a test run leaves yours alone (the Google session is shared either way) |
 | `-freshStart YES` | A first launch: scratch settings and a Google session that lives only in memory, so the run starts signed out and leaves the real session alone. Scratch and fresh runs share one domain (`com.anhile.bside.snapshot`): run them one after another, not side by side |
+| `-airPlayTest 12` | Opens the list of AirPlay speakers that many seconds after the page is ready, and writes the app's windows to the event log |
+| `-oneScreen NO` | The old window with its pages, in a `-scratch` run; the one-screen look is the default |
+| `-playGuess YES` | Plays what the listening memory says fits now, once the page is ready |
+| `-keepScratch YES` | A scratch run starts from what the last one left, its last session too: for trying what a relaunch does |
+| `-skipTwice YES` | With `-pressPlay`: Next twice, four seconds apart, after Play: the guess should turn to another artist |
+| `-tuneTest 2,1,2` | Plays what fits now leaned as Tune would (calm to drive, familiar to new, words to no words; each 0, 1 or 2) once the page is ready. One reading by the vibe server |
+| `-pressPlay 12` | Presses the launch screen's Play this many seconds after the page is ready: with `-oneScreen YES`, the log then says how long the music took (`start`) |
+| `-guessTest YES` | Writes to the event log what the listening memory would put on at each part of a weekday and of a weekend day. With `-scratch`, the memory is a copy made from the event log |
+| `-memoryTest YES` | With `-scratch` only: a made-up hour of listening goes through the memory; the event log shows what was kept |
+| `-browseTest FEmusic_history,FEmusic_home` | Asks YouTube Music for these pages once the player page is ready; the event log says how much each holds and names its shelves |
 | `-searchTest <words>` | Searches the words, all kinds, once the page is ready; the event log says how many of each kind came back |
+| `-wordsTest <words>` | Plays music for the words, as the field's mood row does, once the page is ready; read the `vibe`, `field` and `start` lines |
 | `-signOutTest YES` | With `-freshStart` only (never the real session): signs out once the page is ready, to follow the sign-out in the event log |
 | `-signIn YES` | Opens the sign-in panel once the page is ready, when signed out; with `-captureTo` the panel is written too (`tNNN-signin.png`) |
 | `-ApplePersistenceIgnoreState YES` | macOS: skips the "restore windows?" prompt after a killed run |

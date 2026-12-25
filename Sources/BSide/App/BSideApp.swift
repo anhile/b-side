@@ -59,6 +59,12 @@ struct BSideApp: App {
                 Button("Repeat: Next Mode") { player.repeatMode = player.repeatMode.next }
                     .keyboardShortcut("r", modifiers: .command)
                 Divider()
+                Button("Find…") {
+                    MainWindow.show()
+                    NotificationCenter.default.post(name: .showField, object: nil)
+                }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(!Settings.bool(Keys.oneScreen))
                 Button("Play Vibe") { player.playVibe() }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
                     .disabled(player.vibeMood == nil)

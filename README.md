@@ -1,13 +1,14 @@
 # B-Side
 
-YouTube Music as a small Mac app: a window, a record in the menu bar, and
-about a third of the memory the web page takes. Free and open source.
+YouTube Music on a Mac with one button. B-Side opens on music that fits
+the hour, plays it in a small black-and-white window, and takes well under
+half the memory the web page does. Free and open source.
 
 <p>
-  <img src="docs/images/now-playing.png" width="200" alt="Now Playing">
-  <img src="docs/images/vibes.png" width="200" alt="Vibes">
-  <img src="docs/images/playlists.png" width="200" alt="Playlists">
-  <img src="docs/images/explore-dark.png" width="200" alt="Search, in the dark theme">
+  <img src="docs/images/ready.png" width="200" alt="A track that fits the hour, ready behind one Play">
+  <img src="docs/images/playing.png" width="200" alt="Playing: the cover, the title, the progress and the controls">
+  <img src="docs/images/find.png" width="200" alt="Find: one line for a song, an artist, a playlist or a mood">
+  <img src="docs/images/tune.png" width="200" alt="Tune: calm or drive, familiar or new, words or no words">
 </p>
 
 **[Download B-Side.dmg](https://github.com/anhile/b-side/releases/latest/download/B-Side.dmg)**
@@ -15,21 +16,30 @@ about a third of the memory the web page takes. Free and open source.
 
 ## What it does
 
-- **Vibes:** a mood in one click. A tile is a playlist, Liked Music
-  shuffled, a track's radio, or a few words of your own ("rainy Sunday,
-  slow jazz, no vocals").
-- **Now Playing:** the record turns while it plays; lyrics follow the song,
-  and a click on a line jumps there. Up Next shows what comes.
-- **Playlists:** your whole library, private playlists too. Make, rename,
-  reorder.
-- **Explore:** search songs, albums, artists and playlists.
-- **Out of the way:** the menu bar, a desktop widget, media keys and AirPods.
-  Close the window and the music plays on.
+- **One button.** B-Side remembers, on your Mac, what you play and when.
+  Open it and a track that suits the hour is loaded behind one Play; the
+  music starts in about half a second. Come back within half an hour and
+  the track you left is waiting where you left it.
+- **One screen.** A cover, a title, a line of progress, in two colours.
+  The cover is drawn in dots and moves a little while the song plays.
+  Under it: Like, Previous, Play and Next, Lyrics, Up next, the speaker.
+- **Find (Command-K).** One line takes a song, an artist, a playlist of
+  yours, or a mood in your own words ("music for a long drive"). Return
+  plays it.
+- **Tune.** Lean what plays: calm or drive, familiar or new, with words or
+  without. Skip twice in a row and B-Side turns to other artists.
+- **Out of the way:** the menu bar, a desktop widget, media keys and
+  AirPods, HomePod and other AirPlay speakers. Close the window and the
+  music plays on.
 - **Raycast:** play, pause, skip, like and pick a vibe from the
   [extension](raycast/).
 
 B-Side plays through Google's own player in a hidden web view, without the
-YouTube Music page around it: about 175 MB of memory instead of 500.
+YouTube Music page around it: about 190 MB of memory after a fresh start,
+instead of 500.
+
+The window B-Side had before 0.4.0 (Vibes, Playlists and Explore as pages)
+is still there for one release: Settings, Appearance, One screen.
 
 ## Install
 
@@ -62,9 +72,10 @@ search and radio work without an account.
   else unless you ask: LRCLIB for lyrics YouTube Music has no timing for,
   the vibe server if you turn it on, and GitHub for updates if you agree.
   No analytics. [PRIVACY.md](PRIVACY.md) has the details.
-- **Vibes from words** are read by Apple's on-device model (macOS 26, Apple
+- **Words for a mood**, and Tune, are read by Apple's on-device model (macOS 26, Apple
   Intelligence on). A switch in Settings, off by default, sends the words to
-  the [B-Side server](server/) instead: a larger model, 10 vibes a month.
+  the [B-Side server](server/) instead: a larger model, 100 readings a
+  month.
 - **It can break.** B-Side depends on how YouTube Music's web player works
   inside, which changes without notice. It is not affiliated with Google or
   YouTube.
@@ -77,12 +88,13 @@ search and radio work without an account.
 | Command-Right, Command-Left | Next, previous |
 | Command-L | Like |
 | Command-R | Repeat |
-| Shift-Command-V | Play Vibe |
+| Command-K | Find |
+| Shift-Command-V | Play Liked Music, shuffled |
 | Command-Up, Command-Down | Volume |
-| Command-1 to Command-4 | The pages |
+| Up, Down, Return, Esc | In Find and More: choose a row, open it, go back |
 
-Right-click a track anywhere for its menu. `bside://toggle`, `next`,
-`previous`, `like`, `show` and `vibe` work from anything that opens URLs.
+`bside://toggle`, `next`, `previous`, `like`, `show`, `vibe` and `now`
+(what fits the hour) work from anything that opens URLs.
 
 ## More
 

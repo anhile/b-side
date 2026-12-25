@@ -26,10 +26,13 @@ list is in
   were read as (a name, genres, artists).
 - The random ID only counts this Mac's vibes for the month. It is not tied
   to your Google account, which the server never sees.
-- Your address is used for a rate limit and kept only as a hash, for ten
-  minutes.
-- The server passes the words to a language model through Vercel AI Gateway.
-  Its code is in [server/](server/); you can run your own and point B-Side
+- Your address is used for a rate limit and kept only as a hash. It counts
+  for ten minutes and is deleted with the next request anyone makes.
+- The server runs on Cloudflare and passes the words to Claude, Anthropic's
+  language model, without your address or the random ID. Anthropic deletes
+  them within 30 days; what its safety systems flag, it may keep for up to
+  two years ([its policy](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)). The server's
+  code is in [server/](server/); you can run your own and point B-Side
   at it.
 
 ## What is kept on your Mac
@@ -39,6 +42,8 @@ list is in
 | WebKit's data store for B-Side | Your Google session (cookies, site data), as a browser keeps it. Sign Out in Settings, Account removes it |
 | Preferences (`com.anhile.bside`) | Settings, your Vibe tiles with the words they were made from, the last track and where it stopped, the random server ID, when updates were last checked |
 | `~/Library/Application Support/B-Side/events.log` | A diagnostic log: track changes, play and pause, errors, what a new vibe was read as, memory once a minute. No account name, no search queries. It is never sent anywhere |
+| `~/Library/Application Support/B-Side/plays.jsonl` | What you listened to: each track, its artist, when, for how many seconds, how it ended (played out, passed over) and whether it was liked. B-Side uses it to tell what fits the hour. It is never sent anywhere; delete the file to forget it |
+| `~/Library/Application Support/B-Side/guess.json` | The songs found for what fits this hour (IDs, titles, artists), kept so the next Play needs no search. Made from the file above; never sent anywhere |
 
 To remove everything: sign out in Settings, quit B-Side, then delete the
 app, `~/Library/Application Support/B-Side` and

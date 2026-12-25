@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- B-Side's icon: the band of the record's sleeve and the label of the record,
+       which are also a stroke and a full stop. Two colours, as the app is.
+       The field is macOS's icon shape: 824 of 1024, corners of 186. -->
+  <defs>
+    <clipPath id="field"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <g clip-path="url(#field)">
+    <rect width="1024" height="1024" fill="#000"/>
+    <rect x="-100" y="430" width="1224" height="164" fill="#fff" transform="rotate(-32 512 512)"/>
+    <circle cx="716" cy="716" r="74" fill="#fff"/>
+  </g>
+  <!-- A hairline, so the black field has an edge on a dark Dock. -->
+  <rect x="101.5" y="101.5" width="821" height="821" rx="184.5" fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="3"/>
+</svg>

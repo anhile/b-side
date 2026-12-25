@@ -20,7 +20,21 @@ struct PlayerWindow: View {
     @State private var pagesHeight: CGFloat?
     /// Not hidden, minimised or covered by other windows.
     @State private var windowVisible = true
+    @State private var width: CGFloat = 0
+    /// What the one-screen look's playing screen needs besides its cover.
+    @State private var oneRest: CGFloat = 0
+    /// The least height at which that screen's cover is as wide as the
+    /// page: the bar, the cover, the rest. Zero when it is not shown.
+    private var oneHeight: CGFloat {
+        guard oneScreen, oneRest > 0, width > 0 else { return 0 }
+        return min(barHeight + width - 2 * Theme.Mono.margin + oneRest, Theme.Size.windowMax.height)
+    }
     @Environment(\.openWindow) private var openWindow
+    /// The one-screen look, while it is being built: Settings, General.
+    @AppStorage(Keys.oneScreen, store: Settings.defaults) private var oneScreenOn = true
+    @Environment(\.previewOne) private var previewOne
+    /// The old pages' snapshots are of the old pages, whatever the setting.
+    private var oneScreen: Bool { previewOne != nil || (oneScreenOn && !Settings.isSnapshot) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,27 +50,47 @@ struct PlayerWindow: View {
                         .id(navigation.page)
                         .transition(.opacity)
                         .padding(.leading, Theme.Size.trafficLights)
-                        .opacity(player.coversPages ? 0 : 1)
+                        .opacity(player.coversPages || oneScreen ? 0 : 1)
                         .allowsHitTesting(false) // the bar under it moves the window
                         .animation(.easeOut(duration: Theme.Motion.page), value: navigation.page)
                 }
                 .overlay(alignment: .trailing) {
                     PageTabs(page: $navigation.page)
                         .padding(.trailing, Theme.Space.xs)
-                        .opacity(player.coversPages ? 0 : 1)
-                        .allowsHitTesting(!player.coversPages)
+                        .opacity(player.coversPages || oneScreen ? 0 : 1)
+                        .allowsHitTesting(!player.coversPages && !oneScreen)
+                }
+                // One screen: the two ways to everything else, on the
+                // traffic lights' line, at the margin the page keeps.
+                .overlay(alignment: .trailing) {
+                    if oneScreen, !player.coversPages {
+                        HStack(spacing: Theme.Space.m) {
+                            MonoWordButton(title: "Find", symbol: "magnifyingglass") { NotificationCenter.default.post(name: .showField, object: nil) }
+                                .help("Find music (⌘K)")
+                            MonoWordButton(title: "More", symbol: "ellipsis") { NotificationCenter.default.post(name: .showMore, object: nil) }
+                        }
+                        .foregroundStyle(Theme.Mono.ink)
+                        .padding(.trailing, Theme.Mono.margin)
+                    }
                 }
                 .frame(height: barHeight)
                 // Playlists and Explore put their own bar right under it.
-                .barGlass(joined: Page.withBar.contains(navigation.page) ? .bottom : [], hidden: player.coversPages)
+                .barGlass(joined: Page.withBar.contains(navigation.page) ? .bottom : [], hidden: player.coversPages || oneScreen)
                 // Over the pages, so a tab's tooltip is not under a Vibe tile.
                 .zIndex(1)
             ZStack {
                 if player.showsWelcome {
-                    WelcomeScreen()
-                        .transition(.opacity)
+                    Group {
+                        if oneScreen { OneWelcomeScreen().modifier(OnePage()) } else { WelcomeScreen() }
+                    }
+                    .transition(.opacity)
                 } else if player.showsSignIn {
-                    SignInScreen()
+                    Group {
+                        if oneScreen { OneSignInScreen().modifier(OnePage()) } else { SignInScreen() }
+                    }
+                    .transition(.opacity)
+                } else if oneScreen {
+                    OneScreen(windowVisible: windowVisible)
                         .transition(.opacity)
                 } else {
                     pages
@@ -94,18 +128,23 @@ struct PlayerWindow: View {
         }
         .background {
             // The sign-in screen's wash runs on under the title bar.
-            if player.showsSignIn { SignInScreen.wash.transition(.opacity) }
+            if player.showsSignIn, !oneScreen { SignInScreen.wash.transition(.opacity) }
         }
         .animation(.easeInOut(duration: Theme.Motion.page), value: player.showsSignIn)
-        .background(Theme.Colors.bg)
+        .background(oneScreen ? Theme.Mono.paper : Theme.Colors.bg)
         .coordinateSpace(name: "window")
         .onPreferenceChange(TintBottomKey.self) { tintBottom = $0; Self.lastTintBottom = $0 / Theme.scale }
         .ignoresSafeArea(edges: .top)
         // Dragged to any size between the two; starts in between.
         .frame(minWidth: Theme.Size.window.width, idealWidth: Theme.Size.windowStart.width, maxWidth: Theme.Size.windowMax.width,
-               minHeight: Theme.Size.window.height - topInset, idealHeight: Theme.Size.windowStart.height - topInset,
+               minHeight: max(Theme.Size.window.height, oneHeight) - topInset, idealHeight: Theme.Size.windowStart.height - topInset,
                maxHeight: Theme.Size.windowMax.height - topInset)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onPreferenceChange(OneRestKey.self) {
+            oneRest = $0
+            EventLog.write(String(format: "layout\tone screen: %.0f under the cover, window %.0f wide, at least %.0f tall, pages %.0f", $0, width, oneHeight, pagesHeight ?? 0))
+        }
         .background(WindowSetup())
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
             guard let window = note.object as? NSWindow, window === MainWindow.window else { return }
@@ -113,6 +152,11 @@ struct PlayerWindow: View {
         }
         .task {
             guard !Settings.isSnapshot else { return }
+            // As a launch argument it also reaches a scratch run's settings.
+            // `-oneScreen NO` on the command line, for a test run of the old pages.
+            if Settings.isScratch, UserDefaults.standard.object(forKey: Keys.oneScreen) != nil {
+                oneScreenOn = UserDefaults.standard.bool(forKey: Keys.oneScreen)
+            }
             player.start()
             StatusMenu.shared.install(player: player) {
                 if !MainWindow.show() { openWindow(id: "main") }
@@ -225,7 +269,7 @@ struct PlayerWindow: View {
     /// Nothing under Welcome and the sign-in screen: they speak for the
     /// player themselves.
     private var showsFooter: Bool {
-        guard !player.coversPages else { return false }
+        guard !player.coversPages, !oneScreen else { return false }
         return player.problem != nil || ((player.hasTrack || player.isLoading) && navigation.page != .nowPlaying)
     }
 
